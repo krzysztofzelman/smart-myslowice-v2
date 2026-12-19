@@ -1,138 +1,425 @@
-/* ── Reset ──────────────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* ══════════════════════════════════════════════════════════════════════════
+   Smart Mysłowice — Design System
+   Tokens (kolory, typografia, odstępy, promienie, cienie, animacje)
+   ══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Motyw: CIEMNY (noc) — domyślny ────────────────────────────────────── */
-:root, [data-theme="dark"] {
-  --c-bg:        #0c0e14;
-  --c-surface:   #12151e;
-  --c-surface2:  #1a1e2c;
-  --c-border:    rgba(255,255,255,0.07);
-  --c-text:      #e8eaf0;
-  --c-muted:     #6b7280;
-  --c-red:       #ff3b4e;
-  --c-amber:     #f59e0b;
-  --c-green:     #22d3a5;
-  --c-blue:      #3b82f6;
-  --c-indigo:    #6366f1;
-  --radius:      14px;
-  --shadow-lg:   0 24px 48px rgba(0,0,0,0.5);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-/* ── Motyw: ZMIERZCH / ŚWIT ─────────────────────────────────────────────── */
-[data-theme="dusk"] {
-  --c-bg:        #6b7280;
-  --c-surface:   #757c8a;
-  --c-surface2:  #818896;
-  --c-border:    rgba(255,255,255,0.15);
-  --c-text:      #f9fafb;
-  --c-muted:     #d1d5db;
-  --c-red:       #ff5c4e;
-  --c-amber:     #f5a623;
-  --c-green:     #34d399;
-  --c-blue:      #60a5fa;
-  --c-indigo:    #a78bfa;
-  --shadow-lg:   0 24px 48px rgba(0,0,0,0.6);
+/* ── Motyw: DZIEŃ (domyślny) ──────────────────────────────────────────── */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Powierzchnie */
+  --color-bg: #f2f5f9;
+  --color-bg-elevated: #e9eef5;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef2f7;
+  --color-surface-3: #e2e8f0;
+  --color-header: rgba(255, 255, 255, 0.88);
+  --color-overlay: rgba(9, 20, 36, 0.48);
+
+  /* Tekst */
+  --color-text: #0c1a2c;
+  --color-text-secondary: #3c4c61;
+  --color-text-muted: #5a6a7e;
+  --color-text-inverse: #ffffff;
+
+  /* Obramowania */
+  --color-border: rgba(12, 30, 55, 0.1);
+  --color-border-strong: rgba(12, 30, 55, 0.18);
+  --color-divider: rgba(12, 30, 55, 0.07);
+
+  /* Kolory przewodnie */
+  --color-primary: #0f766e;
+  --color-primary-bright: #14b8a6;
+  --color-primary-strong: #115e59;
+  --color-primary-soft: rgba(15, 118, 110, 0.1);
+  --color-primary-softer: rgba(15, 118, 110, 0.06);
+  --color-on-primary: #ffffff;
+  --color-accent: #2563eb;
+  --color-accent-strong: #1d4ed8;
+  --color-accent-soft: rgba(37, 99, 235, 0.1);
+  --color-accent-softer: rgba(37, 99, 235, 0.06);
+
+  /* Kolory semantyczne */
+  --color-success: #047857;
+  --color-success-bright: #10b981;
+  --color-success-soft: rgba(5, 150, 105, 0.1);
+  --color-warning: #b45309;
+  --color-warning-bright: #f59e0b;
+  --color-warning-soft: rgba(217, 119, 6, 0.12);
+  --color-danger: #b91c1c;
+  --color-danger-bright: #ef4444;
+  --color-danger-solid: #b91c1c;
+  --color-danger-on: #ffffff;
+  --color-danger-soft: rgba(220, 38, 38, 0.09);
+  --color-neutral: #64748b;
+  --color-neutral-soft: rgba(100, 116, 139, 0.12);
+  --color-sun: #d97706;
+  --color-focus: #0f766e;
+
+  /* Mapy */
+  --map-tile-filter: none;
+  --map-attribution-bg: rgba(255, 255, 255, 0.88);
+
+  /* Typografia */
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-md: 1rem; /* 16px */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.5rem; /* 24px */
+  --text-3xl: 1.875rem; /* 30px */
+  --text-4xl: 2.25rem; /* 36px */
+  --text-display: clamp(3rem, 7vw, 4.75rem);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+
+  /* Odstępy (wielokrotności 4 / 8 px) */
+  --space-0: 0;
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.25rem; /* 20 */
+  --space-6: 1.5rem; /* 24 */
+  --space-7: 1.75rem; /* 28 */
+  --space-8: 2rem; /* 32 */
+  --space-10: 2.5rem; /* 40 */
+  --space-12: 3rem; /* 48 */
+  --space-16: 4rem; /* 64 */
+
+  /* Promienie */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 999px;
+
+  /* Cienie */
+  --shadow-xs: 0 1px 2px rgba(12, 30, 55, 0.05);
+  --shadow-sm: 0 1px 3px rgba(12, 30, 55, 0.07), 0 1px 2px rgba(12, 30, 55, 0.04);
+  --shadow-md: 0 8px 24px rgba(12, 30, 55, 0.08), 0 1px 2px rgba(12, 30, 55, 0.04);
+  --shadow-lg: 0 20px 48px rgba(12, 30, 55, 0.16);
+  --shadow-focus: 0 0 0 3px rgba(15, 118, 110, 0.22);
+
+  /* Animacje */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 120ms var(--ease-out);
+  --transition-base: 180ms var(--ease-out);
+  --transition-slow: 320ms var(--ease-out);
+
+  /* Układ */
+  --layout-max: 1320px;
+  --header-height: 68px;
+  --bottom-nav-height: 64px;
+  --page-gutter: clamp(16px, 3vw, 32px);
 }
 
-/* ── Motyw: DZIENNY ─────────────────────────────────────────────────────── */
-[data-theme="light"] {
-  --c-bg:        #f4f6f9;
-  --c-surface:   #ffffff;
-  --c-surface2:  #eef1f6;
-  --c-border:    rgba(0,0,0,0.08);
-  --c-text:      #1a1f2e;
-  --c-muted:     #64748b;
-  --c-red:       #e03045;
-  --c-amber:     #d97706;
-  --c-green:     #059669;
-  --c-blue:      #2563eb;
-  --c-indigo:    #4f46e5;
-  --shadow-lg:   0 24px 48px rgba(0,0,0,0.1);
+/* ── Motyw: NOC ───────────────────────────────────────────────────────── */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #070d16;
+  --color-bg-elevated: #0a121e;
+  --color-surface: #0f1826;
+  --color-surface-2: #162233;
+  --color-surface-3: #1d2c42;
+  --color-header: rgba(9, 15, 25, 0.88);
+  --color-overlay: rgba(2, 6, 12, 0.72);
+
+  --color-text: #e9eff7;
+  --color-text-secondary: #b5c2d4;
+  --color-text-muted: #8b9bb0;
+  --color-text-inverse: #06151a;
+
+  --color-border: rgba(148, 163, 184, 0.14);
+  --color-border-strong: rgba(148, 163, 184, 0.26);
+  --color-divider: rgba(148, 163, 184, 0.1);
+
+  --color-primary: #2dd4bf;
+  --color-primary-bright: #5eead4;
+  --color-primary-strong: #99f6e4;
+  --color-primary-soft: rgba(45, 212, 191, 0.12);
+  --color-primary-softer: rgba(45, 212, 191, 0.06);
+  --color-on-primary: #042f2e;
+  --color-accent: #60a5fa;
+  --color-accent-strong: #93c5fd;
+  --color-accent-soft: rgba(96, 165, 250, 0.12);
+  --color-accent-softer: rgba(96, 165, 250, 0.06);
+
+  --color-success: #34d399;
+  --color-success-bright: #6ee7b7;
+  --color-success-soft: rgba(52, 211, 153, 0.12);
+  --color-warning: #fbbf24;
+  --color-warning-bright: #fcd34d;
+  --color-warning-soft: rgba(251, 191, 36, 0.12);
+  --color-danger: #f87171;
+  --color-danger-bright: #fca5a5;
+  --color-danger-solid: #dc2626;
+  --color-danger-on: #ffffff;
+  --color-danger-soft: rgba(248, 113, 113, 0.12);
+  --color-neutral: #94a3b8;
+  --color-neutral-soft: rgba(148, 163, 184, 0.14);
+  --color-sun: #fbbf24;
+  --color-focus: #5eead4;
+
+  --map-tile-filter: invert(0.92) hue-rotate(180deg) brightness(0.88) contrast(0.9) saturate(0.85);
+  --map-attribution-bg: rgba(10, 18, 30, 0.82);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6);
+  --shadow-focus: 0 0 0 3px rgba(94, 234, 212, 0.25);
 }
 
-/* ── Płynne przejście między motywami ───────────────────────────────────── */
+/* ── Motyw: ZMIERZCH ──────────────────────────────────────────────────── */
+[data-theme='dusk'] {
+  color-scheme: dark;
+
+  --color-bg: #1a1526;
+  --color-bg-elevated: #1f1930;
+  --color-surface: #261f36;
+  --color-surface-2: #312843;
+  --color-surface-3: #3b3150;
+  --color-header: rgba(28, 22, 40, 0.88);
+  --color-overlay: rgba(12, 8, 20, 0.68);
+
+  --color-text: #f5effb;
+  --color-text-secondary: #d6c9e5;
+  --color-text-muted: #b4a6c8;
+  --color-text-inverse: #1a1526;
+
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
+  --color-divider: rgba(255, 255, 255, 0.09);
+
+  --color-primary: #5eead4;
+  --color-primary-bright: #99f6e4;
+  --color-primary-strong: #ccfbf1;
+  --color-primary-soft: rgba(94, 234, 212, 0.13);
+  --color-primary-softer: rgba(94, 234, 212, 0.07);
+  --color-on-primary: #0f3b36;
+  --color-accent: #93c5fd;
+  --color-accent-strong: #bfdbfe;
+  --color-accent-soft: rgba(147, 197, 253, 0.13);
+  --color-accent-softer: rgba(147, 197, 253, 0.07);
+
+  --color-success: #6ee7b7;
+  --color-success-bright: #a7f3d0;
+  --color-success-soft: rgba(110, 231, 183, 0.13);
+  --color-warning: #fcd34d;
+  --color-warning-bright: #fde68a;
+  --color-warning-soft: rgba(252, 211, 77, 0.13);
+  --color-danger: #fca5a5;
+  --color-danger-bright: #fecaca;
+  --color-danger-solid: #dc2626;
+  --color-danger-on: #ffffff;
+  --color-danger-soft: rgba(252, 165, 165, 0.13);
+  --color-neutral: #c4b5d4;
+  --color-neutral-soft: rgba(196, 181, 212, 0.14);
+  --color-sun: #fdba74;
+  --color-focus: #fcd34d;
+
+  --map-tile-filter: brightness(0.78) sepia(0.2) hue-rotate(-12deg) saturate(0.85);
+  --map-attribution-bg: rgba(34, 26, 48, 0.85);
+
+  --shadow-md: 0 10px 28px rgba(8, 4, 16, 0.45);
+  --shadow-lg: 0 24px 56px rgba(8, 4, 16, 0.6);
+  --shadow-focus: 0 0 0 3px rgba(252, 211, 77, 0.28);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Baza
+   ══════════════════════════════════════════════════════════════════════════ */
+
 html {
   scroll-behavior: smooth;
-  transition:
-    background-color 2s ease,
-    color 2s ease;
+  background: var(--color-bg);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: 'Space Grotesk', sans-serif;
-  background: var(--c-bg);
-  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  font-weight: var(--weight-regular);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  font-variant-numeric: tabular-nums;
+  background: var(--color-bg);
+  color: var(--color-text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 2s ease, color 2s ease;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--transition-slow), color var(--transition-slow);
 }
 
-/* ── Scrollbar ──────────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--c-bg); }
-::-webkit-scrollbar-thumb { background: var(--c-surface2); border-radius: 99px; }
-
-/* ── Leaflet popup override ─────────────────────────────────────────────── */
-.leaflet-popup-content-wrapper {
-  background: var(--c-surface2) !important;
-  color: var(--c-text) !important;
-  border: 1px solid var(--c-border) !important;
-  border-radius: var(--radius) !important;
-  box-shadow: var(--shadow-lg) !important;
-}
-.leaflet-popup-tip { background: var(--c-surface2) !important; }
-.leaflet-popup-close-button { color: var(--c-muted) !important; }
-
-/* ── Globalna tranzycja tokenów kolorów ─────────────────────────────────── */
-/* Ograniczona do głównych kontenerów — unika spadków FPS na setkach elementów. */
-body,
-#root,
-.app,
-.header,
-.nav,
-.page,
-[class*="page"],
-[class*="header"],
-[class*="nav"] {
-  transition:
-    background-color 2s ease,
-    border-color     2s ease,
-    color            1s ease;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-wrap: balance;
 }
 
-/* ── Skeleton loading ──────────────────────────────────────────────────── */
+h1 {
+  font-size: var(--text-3xl);
+}
+h2 {
+  font-size: var(--text-2xl);
+}
+h3 {
+  font-size: var(--text-xl);
+}
+h4 {
+  font-size: var(--text-md);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+}
+
+/* Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Dostępność — ukryty tekst dla czytników ekranu */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skeleton loading */
 @keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .skeleton {
   background: linear-gradient(
     90deg,
-    var(--c-surface2) 25%,
-    var(--c-surface) 50%,
-    var(--c-surface2) 75%
+    var(--color-surface-2) 25%,
+    var(--color-surface) 50%,
+    var(--color-surface-2) 75%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 8px;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius-sm);
 }
 
 .skeletonText {
-  height: 1rem;
+  height: 0.875rem;
   width: 100%;
   margin-bottom: 0.5rem;
 }
 
 .skeletonStat {
-  height: 3.2rem;
-  width: 60%;
-  margin-bottom: 0.4rem;
+  height: 2.5rem;
+  width: 55%;
+  margin-bottom: 0.5rem;
 }
 
 .skeletonStatLbl {
-  height: 0.8rem;
-  width: 80%;
+  height: 0.75rem;
+  width: 75%;
 }
 
 .skeletonCard {
@@ -141,7 +428,209 @@ body,
 }
 
 .skeletonMap {
-  height: 520px;
+  height: 100%;
+  min-height: 240px;
   width: 100%;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Leaflet — wspólne nadpisania (motywy, popupy, kontrolki)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: var(--map-tile-filter);
+}
+
+[data-theme='dusk'] .leaflet-tile-pane {
+  filter: var(--map-tile-filter);
+}
+
+.leaflet-control-zoom {
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-sm) !important;
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 32px !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-bottom-color: var(--color-border) !important;
+  font-weight: var(--weight-medium) !important;
+  transition: background var(--transition-fast) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--color-surface-2) !important;
+  color: var(--color-primary) !important;
+}
+
+.leaflet-control-attribution {
+  background: var(--map-attribution-bg) !important;
+  color: var(--color-text-muted) !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-radius: var(--radius-xs) 0 0 0;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-text-secondary) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-lg) !important;
+  padding: 0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 14px 16px !important;
+  line-height: var(--leading-normal) !important;
+  font-size: var(--text-sm) !important;
+  min-width: 0 !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border);
+}
+
+.leaflet-popup-close-button {
+  color: var(--color-text-muted) !important;
+  font-size: 20px !important;
+  width: 28px !important;
+  height: 28px !important;
+  top: 4px !important;
+  right: 4px !important;
+  border-radius: var(--radius-full);
+}
+
+.leaflet-popup-close-button:hover {
+  color: var(--color-text) !important;
+  background: var(--color-surface-2) !important;
+}
+
+.leaflet-bar a {
+  text-decoration: none !important;
+}
+
+/* Markery — wspólny styl kontenera */
+.map-marker,
+.map-cluster {
+  background: transparent;
+  border: none;
+}
+
+.sm-marker {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sm-marker-pin {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+}
+
+.sm-marker-pin svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sm-marker--aed .sm-marker-pin {
+  background: var(--color-danger-bright);
+}
+
+.sm-marker--water-safe .sm-marker-pin {
+  background: var(--color-success-bright);
+}
+
+.sm-marker--water-warning .sm-marker-pin {
+  background: var(--color-warning-bright);
+  color: #3b2400;
+}
+
+.sm-marker--water-danger .sm-marker-pin {
+  background: var(--color-danger-bright);
+}
+
+.sm-marker--water-unknown .sm-marker-pin {
+  background: var(--color-neutral);
+}
+
+.sm-marker--eco .sm-marker-pin {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sm-marker.is-selected .sm-marker-pin {
+  transform: scale(1.16);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-primary) 32%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+.sm-cluster-pin {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border: 2.5px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Prefers-reduced-motion
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .skeleton {
+    animation: none;
+  }
 }

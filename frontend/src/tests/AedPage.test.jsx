@@ -88,6 +88,6 @@ describe('AedPage', () => {
         </MemoryRouter>
       </LanguageProvider>
     );
-    expect(screen.getByText(/defibrylator/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Defibrylatory AED/i })).toBeInTheDocument();
   });
 });

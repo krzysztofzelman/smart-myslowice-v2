@@ -1,13 +1,13 @@
 /* ── Wrapper — kotwica dla pozycjonowania ──────────────────────────────── */
 .wrapper {
   position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  z-index: 1000;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: 210;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.75rem;
+  gap: var(--space-3);
   pointer-events: none;
 }
 
@@ -19,26 +19,27 @@
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.2rem;
-  border: none;
-  border-radius: 99px;
-  background: var(--c-indigo);
-  color: #fff;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-md);
   transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease,
-    background 0.18s ease;
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .toggle:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 24px rgba(99, 102, 241, 0.45);
+  box-shadow: var(--shadow-lg);
+  background: var(--color-primary-strong);
 }
 
 .toggle:active {
@@ -46,47 +47,45 @@
 }
 
 .toggleActive {
-  background: var(--c-red);
-  box-shadow: 0 4px 16px rgba(255, 59, 78, 0.35);
+  width: 46px;
+  padding: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
 }
 
 .toggleActive:hover {
-  background: #e03045;
-  box-shadow: 0 6px 24px rgba(255, 59, 78, 0.45);
-}
-
-.toggleIcon {
-  font-size: 1.2rem;
-  line-height: 1;
+  background: var(--color-surface-2);
 }
 
 .toggleLabel {
   line-height: 1;
+  white-space: nowrap;
 }
 
 /* ── Panel czatu ───────────────────────────────────────────────────────── */
 .panel {
-  width: 380px;
-  max-width: calc(100vw - 4rem);
-  max-height: min(600px, calc(100vh - 10rem));
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
+  width: 370px;
+  max-width: calc(100vw - var(--space-6));
+  max-height: min(560px, calc(100dvh - 140px));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: slideUp 0.2s ease;
+  animation: slideUp 200ms var(--ease-out);
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -94,44 +93,59 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.9rem 1.2rem;
-  background: var(--c-surface2);
-  border-bottom: 1px solid var(--c-border);
-  font-family: 'DM Serif Display', serif;
-  font-size: 1rem;
-  color: var(--c-text);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .headerIcon {
-  font-size: 1.3rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
 }
 
 .headerTitle {
-  font-weight: 400;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.headerSub {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
 }
 
 /* ── Lista wiadomości ──────────────────────────────────────────────────── */
 .messages {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   scroll-behavior: smooth;
+  overscroll-behavior: contain;
 }
-
-.messages::-webkit-scrollbar { width: 4px; }
-.messages::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 99px; }
 
 /* ── Wiadomości ────────────────────────────────────────────────────────── */
 .bubble {
-  max-width: 85%;
-  padding: 0.7rem 1rem;
-  border-radius: 14px;
-  font-size: 0.88rem;
+  max-width: 86%;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -139,16 +153,22 @@
 
 .userBubble {
   align-self: flex-end;
-  background: var(--c-indigo);
-  color: #fff;
-  border-bottom-right-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-bottom-right-radius: var(--radius-xs);
 }
 
 .assistantBubble {
   align-self: flex-start;
-  background: var(--c-surface2);
-  color: var(--c-text);
-  border-bottom-left-radius: 4px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border-bottom-left-radius: var(--radius-xs);
+}
+
+.errorBubble {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
 }
 
 .bubbleContent {
@@ -157,38 +177,41 @@
 
 /* ── Link sugerowany ───────────────────────────────────────────────────── */
 .suggestedLink {
-  display: inline-block;
-  margin-top: 0.5rem;
-  padding: 0.3rem 0.8rem;
-  border: 1px solid var(--c-indigo);
-  border-radius: 99px;
-  background: transparent;
-  color: var(--c-indigo);
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.18s, color 0.18s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .suggestedLink:hover {
-  background: var(--c-indigo);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 /* ── Wskaźnik pisania ──────────────────────────────────────────────────── */
 .typing {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0;
+  gap: 4px;
+  padding: 3px 0;
 }
 
 .typingDot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--c-muted);
+  background: var(--color-text-muted);
   animation: typingBounce 1.4s ease-in-out infinite;
 }
 
@@ -201,43 +224,56 @@
 }
 
 @keyframes typingBounce {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-6px); opacity: 1; }
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
 }
 
 /* ── Wiersz inputu ─────────────────────────────────────────────────────── */
 .inputRow {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1rem;
-  border-top: 1px solid var(--c-border);
-  background: var(--c-surface);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .input {
   flex: 1;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--c-border);
-  border-radius: 99px;
-  background: var(--c-surface2);
-  color: var(--c-text);
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.88rem;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   outline: none;
-  transition: border-color 0.18s;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .input::placeholder {
-  color: var(--c-muted);
+  color: var(--color-text-muted);
 }
 
 .input:focus {
-  border-color: var(--c-indigo);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-focus);
 }
 
 .input:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -245,26 +281,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: none;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--c-indigo);
-  color: #fff;
-  cursor: pointer;
-  transition:
-    background 0.18s,
-    transform 0.18s;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .sendBtn:hover:not(:disabled) {
-  background: #4f46e5;
-  transform: scale(1.05);
+  background: var(--color-primary-strong);
+  transform: scale(1.04);
 }
 
 .sendBtn:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
 .sendBtn:disabled {
@@ -273,23 +307,24 @@
 }
 
 /* ── Responsywność ─────────────────────────────────────────────────────── */
-@media (max-width: 480px) {
+@media (max-width: 999px) {
   .wrapper {
-    bottom: 1rem;
-    right: 1rem;
-  }
-
-  .panel {
-    width: calc(100vw - 2rem);
-    max-height: calc(100vh - 8rem);
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
+    right: 12px;
+    gap: var(--space-2);
   }
 
   .toggle {
-    padding: 0.6rem 1rem;
-    font-size: 0.82rem;
+    min-height: 46px;
+    padding: 0 var(--space-3);
   }
 
   .toggleLabel {
     display: none;
+  }
+
+  .panel {
+    width: min(370px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--bottom-nav-height) - 96px);
   }
 }

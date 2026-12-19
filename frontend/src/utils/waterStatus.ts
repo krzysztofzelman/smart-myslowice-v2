@@ -11,19 +11,19 @@ export const WATER_STATUS: Record<
 > = {
   safe: {
     variant: 'green',
-    color: '#22d3a5',
+    color: 'var(--color-success)',
   },
   warning: {
     variant: 'amber',
-    color: '#f59e0b',
+    color: 'var(--color-warning)',
   },
   danger: {
     variant: 'red',
-    color: '#ff3b4e',
+    color: 'var(--color-danger)',
   },
   unknown: {
     variant: 'muted',
-    color: 'rgba(255,255,255,0.25)',
+    color: 'var(--color-neutral)',
   },
 };
 
@@ -43,8 +43,6 @@ export function getRiskColor(
   warning: number | null,
   alarm: number | null,
 ): string {
-  if (level === null) return 'rgba(255,255,255,0.25)';
-  if (alarm !== null && level >= alarm) return '#ff3b4e';
-  if (warning !== null && level >= warning) return '#f59e0b';
-  return '#22d3a5';
+  const status = getWaterStatus(level, warning, alarm);
+  return WATER_STATUS[status].color;
 }

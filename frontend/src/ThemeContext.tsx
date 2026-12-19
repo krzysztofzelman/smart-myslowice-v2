@@ -1,13 +1,17 @@
 import { createContext, useContext } from 'react';
-import type { Theme } from './hooks/useTheme';
+import type { Theme, ThemeMode } from './hooks/useTheme';
 
 export interface ThemeContextValue {
   theme: Theme;
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
   cycleTheme: () => void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue>({
   theme: 'dark',
+  mode: 'auto',
+  setMode: () => {},
   cycleTheme: () => {},
 });
 

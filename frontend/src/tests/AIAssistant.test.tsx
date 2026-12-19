@@ -148,7 +148,7 @@ describe('AIAssistant', () => {
     fireEvent.click(screen.getByLabelText('Wyślij zapytanie'));
 
     await waitFor(() => {
-      expect(screen.getByText('🔗 Zobacz szczegóły')).toBeInTheDocument();
+      expect(screen.getByText('Zobacz szczegóły')).toBeInTheDocument();
     });
   });
 });

@@ -1,61 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useWeather } from '../data/resources';
 
 export type Theme = 'light' | 'dusk' | 'dark';
+export type ThemeMode = 'auto' | Theme;
 
-interface SunTimes {
-  sunrise: number; // ms since epoch
-  sunset: number;  // ms since epoch
+function fallbackThemeByHour(now: Date): Theme {
+  const hour = now.getHours();
+  if (hour >= 7 && hour < 19) return 'light';
+  if (hour >= 5 && hour < 7) return 'dusk';
+  if (hour >= 19 && hour < 21) return 'dusk';
+  return 'dark';
 }
 
 /**
- * Pobiera czas wschodu i zachodu słońca z API,
- * a następnie automatycznie przełącza motyw:
- *   - dzień  (sunrise → sunset)      → 'light'
- *   - zmierzch/świt (±30 min)        → 'dusk'   (ciepły półmrok)
- *   - noc                            → 'dark'
- *
- * Sprawdza co minutę, żeby nie przegapić przejścia.
+ * Automatyczny motyw na podstawie rzeczywistego wschodu/zachodu słońca.
+ * Dane demonstracyjne (_mock) mają sztuczne godziny wschodu/zachodu,
+ * więc w ich przypadku używamy lokalnego zegara zamiast fikcyjnych wartości.
  */
 export function useTheme(): Theme {
-  const [theme, setTheme] = useState<Theme>('dark');
-  const [sunTimes, setSunTimes] = useState<SunTimes | null>(null);
+  const { data: weather } = useWeather();
+  const [theme, setTheme] = useState<Theme>(() => fallbackThemeByHour(new Date()));
 
-  // Pobierz wschód/zachód z backendu (raz na godzinę)
   useEffect(() => {
-    async function fetchSunTimes() {
-      try {
-        const res = await fetch('/api/weather');
-        if (!res.ok) return;
-        const data = await res.json() as { sunrise?: number; sunset?: number };
-        if (data.sunrise && data.sunset) {
-          setSunTimes({
-            sunrise: data.sunrise * 1000, // → ms
-            sunset: data.sunset * 1000,
-          });
-        }
-      } catch {
-        // sieć niedostępna — zostań przy obecnym motywie
-      }
-    }
-
-    fetchSunTimes();
-    const id = setInterval(fetchSunTimes, 60 * 60 * 1000); // odświeżaj co godzinę
-    return () => clearInterval(id);
-  }, []);
-
-  // Oblicz motyw co minutę na podstawie aktualnego czasu
-  useEffect(() => {
-    if (!sunTimes) return;
-
-    const times = sunTimes; // local alias for TS null narrowing
+    const sunTimes =
+      weather && !weather._mock && weather.sunrise && weather.sunset
+        ? { sunrise: weather.sunrise * 1000, sunset: weather.sunset * 1000 }
+        : null;
 
     function computeTheme() {
       const now = Date.now();
-      const DUSK_MS = 30 * 60 * 1000; // 30 minut buforu na zmierzch/świt
-
-      const isDawn = now >= times.sunrise - DUSK_MS && now < times.sunrise + DUSK_MS;
-      const isDusk = now >= times.sunset - DUSK_MS && now < times.sunset + DUSK_MS;
-      const isDay = now >= times.sunrise + DUSK_MS && now < times.sunset - DUSK_MS;
+      if (!sunTimes) {
+        setTheme(fallbackThemeByHour(new Date(now)));
+        return;
+      }
+      const DUSK_MS = 30 * 60 * 1000;
+      const isDawn = now >= sunTimes.sunrise - DUSK_MS && now < sunTimes.sunrise + DUSK_MS;
+      const isDusk = now >= sunTimes.sunset - DUSK_MS && now < sunTimes.sunset + DUSK_MS;
+      const isDay = now >= sunTimes.sunrise + DUSK_MS && now < sunTimes.sunset - DUSK_MS;
 
       if (isDay) setTheme('light');
       else if (isDawn || isDusk) setTheme('dusk');
@@ -63,9 +44,9 @@ export function useTheme(): Theme {
     }
 
     computeTheme();
-    const id = setInterval(computeTheme, 60 * 1000); // co minutę
+    const id = setInterval(computeTheme, 60 * 1000);
     return () => clearInterval(id);
-  }, [sunTimes]);
+  }, [weather]);
 
   return theme;
 }

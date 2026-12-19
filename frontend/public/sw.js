@@ -1,4 +1,4 @@
-const CACHE = 'smart-msw-v2';
+const CACHE = 'smart-msw-v3';
 
 const PRECACHE = [
   '/',
@@ -24,6 +24,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   const url = new URL(request.url);
+
+  // Cross-origin requests (OSM map tiles, fonts) go straight to the network.
+  // This avoids the SW connect-src CSP restriction and respects tile providers.
+  if (url.origin !== self.location.origin) return;
 
   // Pass API requests through — no caching, fail gracefully when offline
   if (url.pathname.startsWith('/api')) return;

@@ -1,138 +1,198 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import {
+  Activity,
+  Check,
+  Clock,
+  History,
+  MapPin,
+  Wind,
+  X,
+} from 'lucide-react';
 import type { AirSensor } from '../types/api';
-import { useFetch } from '../hooks/useFetch';
+import { useAir } from '../data/resources';
 import { useLanguage } from '../i18n/LanguageContext';
-import Card from '../components/Card';
+import PageHeader from '../components/PageHeader';
 import Badge from '../components/Badge';
+import Notice from '../components/Notice';
+import Button from '../components/Button';
 import AirHistoryModal from '../components/AirHistoryModal';
+import {
+  averagePm,
+  getActiveSensors,
+  getQualityMeta,
+  isMockAirData,
+  isMockAirSensor,
+  qualityFromPm25,
+} from '../utils/air';
+import { formatDateTimeShort } from '../utils/format';
+import { formatResourceError } from '../utils/errors';
 import styles from './AirPage.module.css';
 
-const QUALITY_BASE: Record<string, { variant: 'green' | 'amber' | 'red' | 'muted'; color: string }> = {
-  good:    { variant: 'green', color: '#22d3a5' },
-  moderate:{ variant: 'amber', color: '#f59e0b' },
-  poor:    { variant: 'red',   color: '#ff3b4e' },
-  unknown: { variant: 'muted', color: 'rgba(255,255,255,0.25)' },
-};
+const SCALE_MAX = 75;
+const WHO_PM25 = 15;
+const WHO_PM10 = 45;
 
-const QUALITY_LABEL_KEY: Record<string, keyof typeof import('../i18n/translations').pl.airPage> = {
-  good: 'qualityGood',
-  moderate: 'qualityModerate',
-  poor: 'qualityPoor',
-  unknown: 'qualityVeryPoor',
-};
-
-const PM_BARS = [
-  { key: 'pm25' as const, label: 'PM2.5', color: null as string | null },
-  { key: 'pm10' as const, label: 'PM10',  color: '#3b82f6' as string | null },
-];
-
-function PmBars({ s, qColor }: { s: AirSensor; qColor: string }) {
-  return (
-    <div className={styles.pmBars}>
-      {PM_BARS.map(({ key, label, color: fixed }) => {
-        const value = s[key] ?? null;
-        const color = value !== null ? (fixed ?? qColor) : 'rgba(255,255,255,0.25)';
-        const pct = value !== null ? Math.min(value / 75, 1) * 100 : 0;
-        return (
-          <div key={key} className={styles.pmBar}>
-            <div className={styles.pmBarHeader}>
-              <span className={styles.pmBarLabel}>{label}</span>
-              <span className={styles.pmBarValue} style={{ color }}>
-                {value !== null ? `${value} µg/m³` : '--'}
-              </span>
-            </div>
-            <div className={styles.pmBarTrack}>
-              <div
-                className={styles.pmBarFill}
-                style={{ '--bar-w': `${pct}%`, backgroundColor: color } as React.CSSProperties}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function formatUpdated(dateStr: string | null): string | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr.replace(' ', 'T'));
-  return d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
-
-function SensorCard({ s, onSelect, onGiosClick, t }: {
-  s: AirSensor;
-  onSelect: (station: AirSensor) => void;
-  onGiosClick: () => void;
-  t: ReturnType<typeof useLanguage>['t'];
+function SensorCard({
+  sensor,
+  onSelect,
+}: {
+  sensor: AirSensor;
+  onSelect: (sensor: AirSensor) => void;
 }) {
-  const q = QUALITY_BASE[s.quality] ?? QUALITY_BASE.unknown;
-  const qualityLabel = t.airPage[QUALITY_LABEL_KEY[s.quality] ?? 'qualityVeryPoor'] as string;
-  const updated = formatUpdated(s.updatedAt);
-  const isAirly = s.source === 'airly';
+  const { t, lang } = useLanguage();
+  const meta = getQualityMeta(sensor.quality);
+  const isAirly = sensor.source === 'airly';
+  const updated = formatDateTimeShort(sensor.updatedAt, lang);
+  const pmValues = [
+    { key: 'pm25' as const, label: t.airPage.pm25, value: sensor.pm25, color: meta.color, norm: WHO_PM25, normLabel: t.airPage.whoNormLabel },
+    { key: 'pm10' as const, label: t.airPage.pm10, value: sensor.pm10, color: 'var(--color-accent)', norm: WHO_PM10, normLabel: t.airPage.whoNormLabelPm10 },
+  ];
 
   return (
-    <Card
-      accent={q.color}
-      onClick={isAirly ? () => onSelect(s) : onGiosClick}
-      style={{ cursor: 'pointer' }}
-      title={isAirly ? undefined : t.common.noData}
-    >
-      <div className={styles.sensorTop}>
-        <div>
-          <span className={styles.sensorName}>{s.name}</span>
-          {s.city && <p className={styles.sensorCity}>{s.city}</p>}
-          {s.address && <p className={styles.sensorAddr}>📍 {s.address}</p>}
-          <p className={styles.sourceTag}>
-            {isAirly ? 'Airly — kliknij po wykres' : 'GIOŚ'}
-          </p>
-        </div>
-        <Badge variant={q.variant}>{qualityLabel}</Badge>
-      </div>
-
-      <PmBars s={s} qColor={q.color} />
-
-      <div className={styles.whoRow}>
-        <div className={styles.whoNormRow}>
-          <span className={styles.whoLabel}>PM2.5 — {t.airPage.whoNorm} 15 µg/m³</span>
-          {s.pm25 !== null ? (
-            <span className={styles.whoStatus} style={{ color: s.pm25 <= 15 ? '#22d3a5' : '#ff3b4e' }}>
-              {s.pm25 <= 15 ? `✓ ${t.airPage.whoInNorm}` : `+${s.pm25 - 15} ${t.airPage.whoExceed}`}
-            </span>
-          ) : (
-            <span className={styles.whoLabel}>{t.common.noData}</span>
+    <article className={styles.stationCard}>
+      <div className={styles.stationHead}>
+        <div className={styles.stationIdentity}>
+          <h3 className={styles.stationName}>{sensor.name}</h3>
+          {(sensor.city || sensor.address) && (
+            <p className={styles.stationAddress}>
+              <MapPin size={13} strokeWidth={2} aria-hidden="true" />
+              {[sensor.address, sensor.city].filter(Boolean).join(', ')}
+            </p>
           )}
         </div>
-        <div className={styles.whoNormRow}>
-          <span className={styles.whoLabel}>PM10 — {t.airPage.whoNorm} 45 µg/m³</span>
-          {s.pm10 !== null ? (
-            <span className={styles.whoStatus} style={{ color: s.pm10 <= 45 ? '#22d3a5' : '#ff3b4e' }}>
-              {s.pm10 <= 45 ? `✓ ${t.airPage.whoInNorm}` : `+${s.pm10 - 45} ${t.airPage.whoExceed}`}
-            </span>
-          ) : (
-            <span className={styles.whoLabel}>{t.common.noData}</span>
-          )}
+        <div className={styles.stationBadges}>
+          <Badge variant={meta.variant}>{t.airPage[meta.labelKey]}</Badge>
+          <span className={styles.sourceTag}>
+            {isAirly ? t.airPage.sourceAirly : t.airPage.sourceGios}
+          </span>
         </div>
-        {updated && <span className={styles.updatedAt}>{updated}</span>}
       </div>
-    </Card>
+
+      <div className={styles.pmBars}>
+        {pmValues.map((pm) => {
+          const value = pm.value;
+          const hasValue = value !== null;
+          const pct = value !== null ? Math.min(value / SCALE_MAX, 1) * 100 : 0;
+          return (
+            <div key={pm.key} className={styles.pmRow}>
+              <div className={styles.pmHead}>
+                <span className={styles.pmLabel}>{pm.label}</span>
+                <span
+                  className={styles.pmValue}
+                  style={{ color: hasValue ? pm.color : 'var(--color-text-muted)' }}
+                >
+                  {value !== null ? `${value} ${t.airPage.unit}` : t.airPage.missing}
+                </span>
+              </div>
+              <div
+                className={`${styles.pmTrack} ${hasValue ? '' : styles.pmTrackMissing}`}
+                role="meter"
+                aria-label={`${sensor.name} ${pm.label}`}
+                aria-valuemin={0}
+                aria-valuemax={SCALE_MAX}
+                aria-valuenow={value ?? undefined}
+                aria-valuetext={value !== null ? `${value} ${t.airPage.unit}` : t.airPage.missing}
+              >
+                {hasValue && (
+                  <div
+                    className={styles.pmFill}
+                    style={{ width: `${pct}%`, background: pm.color }}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={styles.whoList}>
+        {pmValues.map((pm) => {
+          const value = pm.value;
+          const inNorm = value !== null && value <= pm.norm;
+          return (
+            <div key={pm.key} className={styles.whoRow}>
+              <span className={styles.whoLabel}>
+                {pm.label} · {pm.normLabel}
+              </span>
+              {value !== null ? (
+                <span
+                  className={styles.whoStatus}
+                  style={{ color: inNorm ? 'var(--color-success)' : 'var(--color-danger)' }}
+                >
+                  {inNorm ? (
+                    <Check size={13} strokeWidth={2.4} aria-hidden="true" />
+                  ) : (
+                    <X size={13} strokeWidth={2.4} aria-hidden="true" />
+                  )}
+                  {inNorm
+                    ? t.airPage.withinNorm
+                    : `${t.airPage.exceededBy} ${value - pm.norm}`}
+                </span>
+              ) : (
+                <span className={styles.whoMissing}>{t.airPage.missing}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={styles.stationFoot}>
+        {updated ? (
+          <span className={styles.updated}>
+            <Clock size={12} strokeWidth={2} aria-hidden="true" />
+            {t.airPage.measurementTime}: {updated}
+          </span>
+        ) : (
+          <span className={styles.updated}>{t.airPage.missing}</span>
+        )}
+        {isAirly && (
+          <button
+            type="button"
+            className={styles.historyBtn}
+            onClick={() => onSelect(sensor)}
+            aria-label={`${t.airPage.viewHistory}: ${sensor.name}`}
+          >
+            <History size={14} strokeWidth={2} aria-hidden="true" />
+            {t.airPage.viewHistory}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
 
 export default function AirPage() {
-  const { data: sensors, loading, error } = useFetch<AirSensor[]>('/api/air');
+  const { data: sensors, loading, error, refresh } = useAir();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedStation, setSelectedStation] = useState<AirSensor | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
-  // Deep linking: open station modal from ?stationId=xxx
+  const activeSensors = useMemo(() => getActiveSensors(sensors), [sensors]);
+  const avgPm25 = useMemo(() => averagePm(activeSensors, 'pm25'), [activeSensors]);
+  const avgPm10 = useMemo(() => averagePm(activeSensors, 'pm10'), [activeSensors]);
+  const avgQuality = qualityFromPm25(avgPm25);
+  const avgMeta = getQualityMeta(avgQuality);
+  const mockData = isMockAirData(sensors);
+
+  const latestMeasurement = useMemo(() => {
+    let latest: number | null = null;
+    for (const sensor of activeSensors) {
+      if (!sensor.updatedAt) continue;
+      const normalized = sensor.updatedAt.includes(' ') && !sensor.updatedAt.includes('T')
+        ? sensor.updatedAt.replace(' ', 'T')
+        : sensor.updatedAt;
+      const time = new Date(normalized).getTime();
+      if (!Number.isNaN(time) && (latest === null || time > latest)) latest = time;
+    }
+    return latest;
+  }, [activeSensors]);
+
   useEffect(() => {
     const stationId = searchParams.get('stationId');
     if (stationId && sensors && sensors.length > 0) {
       const station = sensors.find(
-        (s) => s.id === stationId || s.id === `airly-${stationId}`
+        (s) => s.id === stationId || s.id === `airly-${stationId}`,
       );
       if (station && station.source === 'airly') {
         setSelectedStation(station);
@@ -150,114 +210,196 @@ export default function AirPage() {
     setSearchParams({}, { replace: true });
   }
 
-  function showToast(msg: string) {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  }
-
-  const validPm25 = sensors?.filter(s => s.pm25 !== null) ?? [];
-  const avgPm25 = validPm25.length
-    ? Math.round(validPm25.reduce((s, x) => s + (x.pm25 ?? 0), 0) / validPm25.length)
-    : null;
-
-  const validPm10 = sensors?.filter(s => s.pm10 !== null) ?? [];
-  const avgPm10 = validPm10.length
-    ? Math.round(validPm10.reduce((s, x) => s + (x.pm10 ?? 0), 0) / validPm10.length)
-    : null;
-
-  const avgQuality = avgPm25 === null ? 'unknown'
-    : avgPm25 < 25 ? 'good'
-    : avgPm25 < 50 ? 'moderate'
-    : 'poor';
-
-  const avgAccent = avgQuality === 'good' ? 'var(--c-green)'
-    : avgQuality === 'moderate' ? 'var(--c-amber)'
-    : avgQuality === 'poor' ? 'var(--c-red)'
-    : 'var(--c-muted)';
+  const scalePos = avgPm25 !== null ? Math.min(avgPm25 / SCALE_MAX, 1) * 100 : null;
 
   return (
     <div className={styles.page}>
-      <header className={styles.pageHead}>
-        <h2 className={styles.pageTitle}>🌫️ {t.airPage.title}</h2>
-        <p className={styles.pageSub}>{t.airPage.subtitle}</p>
-      </header>
+      <PageHeader title={t.airPage.title} subtitle={t.airPage.subtitle} icon={Wind} />
 
-      <div className={styles.statsRow}>
-        <Card accent="var(--c-blue)">
-          {loading ? (
-            <div>
-              <div className={`skeleton skeletonStat`} />
-              <div className={`skeleton skeletonStatLbl`} />
+      {mockData && (
+        <Notice variant="demo" title={t.common.demoData}>
+          {t.airPage.mockNotice}
+        </Notice>
+      )}
+
+      {error && !sensors && (
+        <Notice
+          variant="danger"
+          title={t.airPage.errorLoading}
+          action={
+            <Button size="sm" variant="secondary" onClick={refresh}>
+              {t.airPage.retry}
+            </Button>
+          }
+        >
+          {formatResourceError(error, t)}
+        </Notice>
+      )}
+
+      <div className={styles.summary}>
+        <div className={styles.metrics}>
+          <div className={styles.metricCard}>
+            <span className={styles.metricIcon} aria-hidden="true">
+              <Activity size={18} strokeWidth={2} />
+            </span>
+            {loading && !sensors ? (
+              <div aria-hidden="true">
+                <div className="skeleton skeletonStat" />
+                <div className="skeleton skeletonStatLbl" />
+              </div>
+            ) : (
+              <>
+                <p className={styles.metricValue} data-testid="active-stations-count">
+                  {activeSensors.length}
+                </p>
+                <p className={styles.metricLabel}>{t.airPage.activeStations}</p>
+              </>
+            )}
+          </div>
+
+          <div className={styles.metricCard}>
+            <span className={styles.metricIcon} aria-hidden="true">
+              <Wind size={18} strokeWidth={2} />
+            </span>
+            {loading && !sensors ? (
+              <div aria-hidden="true">
+                <div className="skeleton skeletonStat" />
+                <div className="skeleton skeletonStatLbl" />
+              </div>
+            ) : (
+              <>
+                <p className={styles.metricValue} style={{ color: avgMeta.color }}>
+                  {avgPm25 ?? '--'}
+                  <span className={styles.metricUnit}>{t.airPage.unit}</span>
+                </p>
+                <p className={styles.metricLabel}>{t.airPage.avgPm25}</p>
+              </>
+            )}
+          </div>
+
+          <div className={styles.metricCard}>
+            <span className={styles.metricIcon} aria-hidden="true">
+              <Wind size={18} strokeWidth={2} />
+            </span>
+            {loading && !sensors ? (
+              <div aria-hidden="true">
+                <div className="skeleton skeletonStat" />
+                <div className="skeleton skeletonStatLbl" />
+              </div>
+            ) : (
+              <>
+                <p className={styles.metricValue}>
+                  {avgPm10 ?? '--'}
+                  <span className={styles.metricUnit}>{t.airPage.unit}</span>
+                </p>
+                <p className={styles.metricLabel}>{t.airPage.avgPm10}</p>
+              </>
+            )}
+          </div>
+
+          <div className={styles.metricCard}>
+            <span className={styles.metricIcon} aria-hidden="true">
+              <Clock size={18} strokeWidth={2} />
+            </span>
+            {loading && !sensors ? (
+              <div aria-hidden="true">
+                <div className="skeleton skeletonStat" />
+                <div className="skeleton skeletonStatLbl" />
+              </div>
+            ) : (
+              <>
+                <p className={styles.metricTime}>
+                  {latestMeasurement ? formatDateTimeShort(latestMeasurement, lang) ?? '--' : '--'}
+                </p>
+                <p className={styles.metricLabel}>{t.airPage.measurementTime}</p>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.qualityPanel}>
+          <div className={styles.qualityHead}>
+            <span className={styles.qualityTitle}>{t.airPage.average} · PM2.5</span>
+            <span
+              className={styles.qualityPill}
+              style={{
+                color: avgMeta.color,
+                background: `color-mix(in srgb, ${avgMeta.color} 12%, transparent)`,
+                borderColor: `color-mix(in srgb, ${avgMeta.color} 30%, transparent)`,
+              }}
+            >
+              {t.airPage[avgMeta.labelKey]}
+            </span>
+          </div>
+          <div
+            className={styles.scale}
+            role="meter"
+            aria-label={t.airPage.scaleLabel}
+            aria-valuemin={0}
+            aria-valuemax={SCALE_MAX}
+            aria-valuenow={avgPm25 ?? undefined}
+          >
+            <div className={styles.scaleTrack}>
+              <span className={styles.scaleGood} />
+              <span className={styles.scaleModerate} />
+              <span className={styles.scalePoor} />
             </div>
-          ) : (
-            <>
-              <p className={styles.statNum}>{validPm25.length}</p>
-              <p className={styles.statLbl}>{t.airPage.activeStations}</p>
-            </>
-          )}
-        </Card>
-        <Card accent={avgAccent}>
-          {loading ? (
-            <div>
-              <div className={`skeleton skeletonStat`} />
-              <div className={`skeleton skeletonStatLbl`} />
-            </div>
-          ) : (
-            <>
-              <p className={styles.statNum}>{avgPm25 ?? '--'}</p>
-              <p className={styles.statLbl}>{t.airPage.avgPm25}</p>
-            </>
-          )}
-        </Card>
-        <Card accent="var(--c-blue)">
-          {loading ? (
-            <div>
-              <div className={`skeleton skeletonStat`} />
-              <div className={`skeleton skeletonStatLbl`} />
-            </div>
-          ) : (
-            <>
-              <p className={styles.statNum}>{avgPm10 ?? '--'}</p>
-              <p className={styles.statLbl}>{t.airPage.avgPm10}</p>
-            </>
-          )}
-        </Card>
+            {scalePos !== null && (
+              <span className={styles.scaleMarker} style={{ left: `${scalePos}%` }} aria-hidden="true" />
+            )}
+          </div>
+          <div className={styles.scaleTicks} aria-hidden="true">
+            <span>0</span>
+            <span>25</span>
+            <span>50</span>
+            <span>75 µg/m³</span>
+          </div>
+          <p className={styles.scaleLabel}>{t.airPage.scaleLabel}</p>
+        </div>
       </div>
 
-      {loading && (
+      <section className={styles.stationsSection} aria-labelledby="air-stations-title">
+        <div className={styles.sectionHead}>
+          <h2 id="air-stations-title" className={styles.sectionTitle}>
+            {t.airPage.stationsTitle}
+          </h2>
+          {sensors && (
+            <span className={styles.sectionCount}>
+              {activeSensors.length} {t.airPage.stationCount}
+            </span>
+          )}
+        </div>
+
+        {loading && !sensors && (
+          <div className={styles.grid}>
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="skeleton" style={{ height: '17rem' }} />
+            ))}
+          </div>
+        )}
+
+        {sensors && activeSensors.length === 0 && (
+          <Notice variant="neutral">{t.airPage.noStation}</Notice>
+        )}
+
         <div className={styles.grid}>
-          {[1,2,3,4].map(i => (
-            <div key={i} className="skeleton" style={{ height: '14rem', borderRadius: 'var(--radius)' }} />
+          {activeSensors.map((sensor) => (
+            <SensorCard key={sensor.id} sensor={sensor} onSelect={handleSelect} />
           ))}
         </div>
-      )}
-      {error   && <p style={{ color: 'var(--c-red)' }}>{t.airPage.errorLoading}: {error}</p>}
-
-      <div className={styles.grid}>
-        {(sensors ?? []).filter(s => s.pm25 !== null || s.pm10 !== null).map(s => (
-          <SensorCard
-            key={s.id}
-            s={s}
-            t={t}
-            onSelect={handleSelect}
-            onGiosClick={() => showToast(t.airPage.historicalNotAvailable)}
-          />
-        ))}
-      </div>
+      </section>
 
       {selectedStation && (
-        <AirHistoryModal station={selectedStation} onClose={handleClose} />
+        <AirHistoryModal
+          station={selectedStation}
+          isDemo={isMockAirSensor(selectedStation)}
+          onClose={handleClose}
+        />
       )}
 
-      {toastMessage && (
-        <div className={styles.toast}>{toastMessage}</div>
-      )}
-
-      <Card>
-        <p style={{ color: 'var(--c-muted)', fontSize: '0.88rem' }}>
-          <strong style={{ color: 'var(--c-text)' }}>{t.airPage.source}:</strong> {t.airPage.sourceText}
-        </p>
-      </Card>
+      <p className={styles.sourceNote}>
+        <strong>{t.airPage.source}:</strong> {t.airPage.sourceText}
+      </p>
     </div>
   );
 }

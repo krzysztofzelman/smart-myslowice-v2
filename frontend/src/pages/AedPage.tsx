@@ -1,63 +1,79 @@
-import { useState, useEffect, useCallback } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Clock,
+  ExternalLink,
+  HeartPulse,
+  List,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Navigation,
+  Phone,
+} from 'lucide-react';
 import type { AedLocation } from '../types/api';
-import { useFetch } from '../hooks/useFetch';
-import { useThemeContext } from '../ThemeContext';
+import { useAed } from '../data/resources';
 import { useLanguage } from '../i18n/LanguageContext';
 import { haversineKm } from '../utils/geo';
-import CityBorder from '../components/CityBorder';
-import Card from '../components/Card';
+import { formatDistance } from '../utils/format';
+import { formatResourceError } from '../utils/errors';
+import { createMapMarkerIcon } from '../utils/mapIcons';
+import { MAP_CENTER } from '../utils/mapConfig';
+import PageHeader from '../components/PageHeader';
+import Notice from '../components/Notice';
 import Badge from '../components/Badge';
+import Button from '../components/Button';
+import SearchInput from '../components/SearchInput';
+import SegmentedControl from '../components/SegmentedControl';
+import MapView from '../components/MapView';
+import ClusteredMarkers from '../components/ClusteredMarkers';
+import MapFlyTo, { type MapFlyTarget } from '../components/MapFlyTo';
 import styles from './AedPage.module.css';
 
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+type FlyTarget = MapFlyTarget;
 
-const BORDER_COLOR: Record<string, string> = { light: '#000000', dusk: '#ffffff', dark: '#ffffff' };
-
-const aedIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:38px;height:38px;border-radius:50%;background:#ff3b4e;display:flex;align-items:center;justify-content:center;font-size:18px;border:3px solid #fff;box-shadow:0 4px 16px rgba(255,59,78,0.5);">❤️</div>`,
-  iconSize: [38, 38],
-  iconAnchor: [19, 19],
-  popupAnchor: [0, -24],
-});
-
-interface FlyToProps {
-  coords: [number, number];
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
-function FlyTo({ coords }: FlyToProps) {
-  const map = useMap();
-  useEffect(() => { if (coords) map.flyTo(coords, 17, { duration: 1.2 }); }, [coords, map]);
-  return null;
+function is247(access: string): boolean {
+  return access.includes('24/7');
 }
 
-const PREVIEW = 5;
+function isAccessUnknown(access: string): boolean {
+  return /brak danych/i.test(access);
+}
 
 export default function AedPage() {
-  const { data: locations, loading, error } = useFetch<AedLocation[]>('/api/aed');
-  const [flyTo, setFlyTo] = useState<[number, number] | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const { data: locations, loading, error, refresh } = useAed();
+  const { t, lang } = useLanguage();
+  const [searchParams] = useSearchParams();
+
+  const [query, setQuery] = useState('');
+  const [only247, setOnly247] = useState(false);
+  const [view, setView] = useState<'map' | 'list'>('map');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [flyTarget, setFlyTarget] = useState<FlyTarget | null>(null);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
-  const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
-  const { theme } = useThemeContext();
-  const { t } = useLanguage();
+  const [geoError, setGeoError] = useState<string | null>(null);
 
-  const tileUrl = theme === 'dark'
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-  const mapFilter = theme === 'dusk' ? 'brightness(0.7)' : 'none';
-  const borderColor = BORDER_COLOR[theme] ?? '#ffffff';
+  const autoFindRef = useRef(false);
+  const autoFocusRef = useRef(false);
 
-  const is247 = useCallback((access: string) => access.includes('24/7'), []);
+  const selectLocation = useCallback((loc: AedLocation, zoom = 16) => {
+    setSelectedId(String(loc.id));
+    setFlyTarget({
+      coords: [loc.coordinates.lat, loc.coordinates.lng],
+      zoom,
+      tick: Date.now(),
+    });
+  }, []);
 
-  function handleFindNearest() {
+  const handleFindNearest = useCallback(() => {
     if (!navigator.geolocation) {
       setGeoError(t.aedPage.geoErrorGeneric);
       return;
@@ -69,14 +85,15 @@ export default function AedPage() {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserPos(coords);
         setGeoLoading(false);
-        if (locations && locations.length > 0) {
-          const sorted = [...locations].sort((a, b) => {
-            const da = haversineKm(coords.lat, coords.lng, a.coordinates.lat, a.coordinates.lng);
-            const db = haversineKm(coords.lat, coords.lng, b.coordinates.lat, b.coordinates.lng);
-            return da - db;
-          });
-          const nearest = sorted[0];
-          setFlyTo([nearest.coordinates.lat, nearest.coordinates.lng]);
+        const list = locations ?? [];
+        if (list.length > 0) {
+          const nearest = [...list].sort(
+            (a, b) =>
+              haversineKm(coords.lat, coords.lng, a.coordinates.lat, a.coordinates.lng) -
+              haversineKm(coords.lat, coords.lng, b.coordinates.lat, b.coordinates.lng),
+          )[0];
+          selectLocation(nearest, 16);
+          setView('map');
         }
       },
       (err) => {
@@ -95,211 +112,384 @@ export default function AedPage() {
             setGeoError(t.aedPage.geoErrorDefault);
         }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }, [locations, selectLocation, t]);
+
+  useEffect(() => {
+    if (autoFindRef.current) return;
+    if (searchParams.get('find') !== 'nearest') return;
+    if (!locations || locations.length === 0) return;
+    autoFindRef.current = true;
+    handleFindNearest();
+  }, [searchParams, locations, handleFindNearest]);
+
+  useEffect(() => {
+    if (autoFocusRef.current) return;
+    const focusId = searchParams.get('focus');
+    if (!focusId || !locations || locations.length === 0) return;
+    const found = locations.find((loc) => String(loc.id) === focusId);
+    if (found) {
+      autoFocusRef.current = true;
+      selectLocation(found, 15);
+    }
+  }, [searchParams, locations, selectLocation]);
+
+  const total = locations?.length ?? 0;
+  const count247 = (locations ?? []).filter((l) => is247(l.access)).length;
+  const countScheduled = (locations ?? []).filter(
+    (l) => !is247(l.access) && !isAccessUnknown(l.access),
+  ).length;
+  const countUnknown = (locations ?? []).filter((l) => isAccessUnknown(l.access)).length;
+
+  const filteredLocations = useMemo(() => {
+    const term = normalize(query.trim());
+    const list = (locations ?? []).filter((loc) => {
+      if (only247 && !is247(loc.access)) return false;
+      if (!term) return true;
+      const haystack = normalize(
+        [loc.name, loc.address, loc.description ?? ''].filter(Boolean).join(' '),
+      );
+      return haystack.includes(term);
+    });
+    if (!userPos) return list;
+    return [...list].sort(
+      (a, b) =>
+        haversineKm(userPos.lat, userPos.lng, a.coordinates.lat, a.coordinates.lng) -
+        haversineKm(userPos.lat, userPos.lng, b.coordinates.lat, b.coordinates.lng),
+    );
+  }, [locations, only247, query, userPos]);
+
+  const nearestInfo = useMemo(() => {
+    if (!userPos || filteredLocations.length === 0) return null;
+    const first = filteredLocations[0];
+    const distance = haversineKm(
+      userPos.lat,
+      userPos.lng,
+      first.coordinates.lat,
+      first.coordinates.lng,
+    );
+    return { location: first, distance };
+  }, [filteredLocations, userPos]);
+
+  const points = filteredLocations.map((loc) => ({
+    id: String(loc.id),
+    lat: loc.coordinates.lat,
+    lng: loc.coordinates.lng,
+    loc,
+  }));
+
+  function distanceLabel(loc: AedLocation): string | null {
+    if (!userPos) return null;
+    return formatDistance(
+      haversineKm(userPos.lat, userPos.lng, loc.coordinates.lat, loc.coordinates.lng),
+      lang,
     );
   }
 
-  const sortedLocations = userPos && locations
-    ? [...locations].sort((a, b) => {
-        const da = haversineKm(userPos.lat, userPos.lng, a.coordinates.lat, a.coordinates.lng);
-        const db = haversineKm(userPos.lat, userPos.lng, b.coordinates.lat, b.coordinates.lng);
-        return da - db;
-      })
-    : locations;
-
-  function distLabel(loc: AedLocation): string | null {
-    if (!userPos) return null;
-    const d = haversineKm(userPos.lat, userPos.lng, loc.coordinates.lat, loc.coordinates.lng);
-    if (d < 1) return `${Math.round(d * 1000)} m`;
-    return `${d.toFixed(1)} km`;
+  function navigateUrl(loc: AedLocation): string {
+    return `https://www.google.com/maps/dir/?api=1&destination=${loc.coordinates.lat},${loc.coordinates.lng}`;
   }
 
   return (
     <div className={styles.page}>
-      <div className={styles.alert}>
-        <div className={styles.alertLeft}>
-          <span className={styles.alertIcon}>⚠️</span>
+      <PageHeader
+        title={t.aedPage.title}
+        subtitle={t.aedPage.subtitle}
+        icon={HeartPulse}
+      />
+
+      <section className={styles.emergency} aria-label={t.aedPage.alertTitle}>
+        <div className={styles.emergencyText}>
+          <span className={styles.emergencyIcon} aria-hidden="true">
+            <HeartPulse size={22} strokeWidth={2} />
+          </span>
           <div>
-            <p className={styles.alertTitle}>{t.aedPage.alertTitle}</p>
-            <p className={styles.alertSub}>{t.aedPage.alertSub}</p>
+            <p className={styles.emergencyTitle}>{t.aedPage.alertTitle}</p>
+            <p className={styles.emergencySub}>{t.aedPage.alertSub}</p>
           </div>
         </div>
-        <a href="tel:112" className={styles.alertBtn}>{t.aedPage.alertBtn}</a>
-      </div>
+        <Button href="tel:112" variant="danger" size="lg" icon={Phone} className={styles.emergencyBtn}>
+          {t.aedPage.alertBtn}
+        </Button>
+      </section>
 
       <div className={styles.statsRow}>
-        <Card accent="var(--c-red)">
-          {loading ? (
-            <div>
-              <div className={`skeleton skeletonStat`} />
-              <div className={`skeleton skeletonStatLbl`} />
+        <div className={styles.statCard}>
+          <span className={styles.statIcon} aria-hidden="true">
+            <HeartPulse size={18} strokeWidth={2} />
+          </span>
+          {loading && !locations ? (
+            <div aria-hidden="true">
+              <div className="skeleton skeletonStat" />
+              <div className="skeleton skeletonStatLbl" />
             </div>
           ) : (
             <>
-              <p className={styles.statNum}>{locations?.length}</p>
+              <p className={styles.statNum}>{total}</p>
               <p className={styles.statLbl}>{t.aedPage.aedLabel}</p>
             </>
           )}
-        </Card>
-        <Card accent="var(--c-green)">
-          {loading ? (
-            <div>
-              <div className={`skeleton skeletonStat`} />
-              <div className={`skeleton skeletonStatLbl`} />
+        </div>
+        <div className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statIconSuccess}`} aria-hidden="true">
+            <Clock size={18} strokeWidth={2} />
+          </span>
+          {loading && !locations ? (
+            <div aria-hidden="true">
+              <div className="skeleton skeletonStat" />
+              <div className="skeleton skeletonStatLbl" />
             </div>
           ) : (
             <>
-              <p className={styles.statNum}>{locations?.filter(l => is247(l.access)).length}</p>
+              <p className={styles.statNum}>{count247}</p>
               <p className={styles.statLbl}>{t.aedPage.available247}</p>
             </>
           )}
-        </Card>
-        <Card accent="var(--c-blue)">
-          <p className={styles.statNum}>100%</p>
-          <p className={styles.statLbl}>{t.aedPage.publiclyAvailable}</p>
-        </Card>
+        </div>
+        <div className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statIconAccent}`} aria-hidden="true">
+            <Clock size={18} strokeWidth={2} />
+          </span>
+          {loading && !locations ? (
+            <div aria-hidden="true">
+              <div className="skeleton skeletonStat" />
+              <div className="skeleton skeletonStatLbl" />
+            </div>
+          ) : (
+            <>
+              <p className={styles.statNum}>{countScheduled}</p>
+              <p className={styles.statLbl}>{t.aedPage.scheduledHours}</p>
+            </>
+          )}
+        </div>
+        <div className={styles.statCard}>
+          <span className={`${styles.statIcon} ${styles.statIconMuted}`} aria-hidden="true">
+            <Clock size={18} strokeWidth={2} />
+          </span>
+          {loading && !locations ? (
+            <div aria-hidden="true">
+              <div className="skeleton skeletonStat" />
+              <div className="skeleton skeletonStatLbl" />
+            </div>
+          ) : (
+            <>
+              <p className={styles.statNum}>{countUnknown}</p>
+              <p className={styles.statLbl}>{t.aedPage.accessUnknown}</p>
+            </>
+          )}
+        </div>
       </div>
 
-      <button
-        className={styles.geoBtn}
-        aria-label={t.aedPage.geoBtnText}
-        onClick={handleFindNearest}
-        disabled={geoLoading || loading}
-      >
-        {geoLoading ? t.aedPage.geoBtnLoading : t.aedPage.geoBtnText}
-      </button>
+      {error && !locations && (
+        <Notice
+          variant="danger"
+          action={
+            <Button size="sm" variant="secondary" onClick={refresh}>
+              {t.common.retry}
+            </Button>
+          }
+        >
+          {formatResourceError(error, t)}
+        </Notice>
+      )}
+
+      <div className={styles.actionBar}>
+        <Button
+          variant="primary"
+          size="lg"
+          icon={LocateFixed}
+          onClick={handleFindNearest}
+          disabled={geoLoading || loading || !locations}
+          className={styles.findBtn}
+        >
+          {geoLoading ? t.aedPage.geoBtnLoading : t.aedPage.geoBtnText}
+        </Button>
+        <SegmentedControl
+          ariaLabel={t.aedPage.title}
+          value={view}
+          onChange={setView}
+          className={styles.mobileViewSwitch}
+          options={[
+            { value: 'map', label: t.aedPage.mapTab, icon: MapIcon },
+            { value: 'list', label: t.aedPage.listTab, icon: List, count: filteredLocations.length },
+          ]}
+        />
+      </div>
 
       {geoError && (
-        <div className={styles.geoError}>
-          ⚠️ {geoError}
-        </div>
+        <Notice variant="danger" role="alert">
+          {geoError}
+        </Notice>
       )}
 
-      {error && (
-        <div className={styles.errorBanner}>
-          ⚠️ {t.aedPage.dataErrorMsg}
-        </div>
+      {nearestInfo && (
+        <Notice variant="success" title={t.aedPage.nearestFound}>
+          {nearestInfo.location.name} ·{' '}
+          {formatDistance(nearestInfo.distance, lang)} {t.aedPage.distanceFromYou.toLowerCase()}
+        </Notice>
       )}
 
-      {loading ? (
-        <div className={`skeleton ${styles.mapWrap}`} />
-      ) : (
-        <div className={styles.mapWrap} style={{ filter: mapFilter }}>
-          <MapContainer
-            center={[50.2406, 19.1378]}
-            zoom={14}
-            style={{ height: '100%', width: '100%' }}
-          >
-            <TileLayer
-              key={tileUrl}
-              url={tileUrl}
-              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-              maxZoom={19}
-            />
-            <CityBorder borderColor={borderColor} />
-            {flyTo && <FlyTo coords={flyTo} />}
-            {locations?.map(loc => (
-              <Marker key={loc.id} position={[loc.coordinates.lat, loc.coordinates.lng]} icon={aedIcon}>
-                <Popup>
-                  <div style={{ minWidth: 220 }}>
-                    <strong style={{ fontSize: '1rem', display: 'block', marginBottom: 6 }}>{loc.name}</strong>
-                    <p style={{ marginBottom: 4, fontSize: '0.85rem', color: '#9ca3af' }}>📍 {loc.address}</p>
-                    <p style={{ marginBottom: 8, fontSize: '0.85rem' }}>🕐 {loc.access}</p>
-                    <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${loc.coordinates.lat},${loc.coordinates.lng}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ display: 'inline-block', padding: '0.5rem 1rem', background: '#3b82f6', color: '#fff', borderRadius: 8, fontSize: '0.8rem', textDecoration: 'none', fontWeight: 600 }}
-                    >
-                      {t.aedPage.navigateBtn}
-                    </a>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
-        </div>
-      )}
-
-      <div className={styles.listWrap}>
-        <h2 className={styles.listTitle}>{t.aedPage.allLocations}</h2>
-        {loading && (
-          <div className={styles.list}>
-            {[1,2,3,4,5].map(i => (
-              <div key={i} className={styles.listItem} style={{ cursor: 'default' }}>
-                <div className={styles.listMain}>
-                  <div className={`skeleton skeletonText`} style={{ width: '60%' }} />
-                  <div className={`skeleton skeletonText`} style={{ width: '40%', height: '0.8rem' }} />
-                </div>
-                <div className={`skeleton`} style={{ width: '5rem', height: '1.6rem', borderRadius: 99 }} />
-              </div>
-            ))}
-          </div>
-        )}
-        <div className={styles.list}>
-          {sortedLocations?.slice(0, PREVIEW).map(loc => (
-            <button
-              key={loc.id}
-              className={styles.listItem}
-              aria-label={`${t.aedPage.navigateTo} ${loc.name}`}
-              onClick={() => setFlyTo([loc.coordinates.lat, loc.coordinates.lng])}
-            >
-              <div className={styles.listMain}>
-                <span className={styles.listName}>{loc.name}</span>
-                <span className={styles.listAddr}>📍 {loc.address}</span>
-              </div>
-              <div className={styles.listRight}>
-                {distLabel(loc) && (
-                  <span className={styles.distLabel}>{distLabel(loc)}</span>
-                )}
-                <Badge variant={is247(loc.access) ? 'green' : 'amber'}>
-                  {loc.access}
-                </Badge>
-              </div>
-            </button>
-          ))}
-        </div>
-        {sortedLocations && sortedLocations.length > PREVIEW && (
-          <>
-            <div
-              className={styles.listExtra}
-              style={{ maxHeight: expanded ? `${(sortedLocations.length - PREVIEW) * 90}px` : '0' }}
-            >
-              <div className={styles.list} style={{ paddingTop: '0.4rem' }}>
-                {sortedLocations.slice(PREVIEW).map(loc => (
-                  <button
-                    key={loc.id}
-                    className={styles.listItem}
-                    onClick={() => setFlyTo([loc.coordinates.lat, loc.coordinates.lng])}
-                  >
-                    <div className={styles.listMain}>
-                      <span className={styles.listName}>{loc.name}</span>
-                      <span className={styles.listAddr}>📍 {loc.address}</span>
-                    </div>
-                    <div className={styles.listRight}>
-                      {distLabel(loc) && (
-                        <span className={styles.distLabel}>{distLabel(loc)}</span>
-                      )}
-                      <Badge variant={is247(loc.access) ? 'green' : 'amber'}>
+      <div className={styles.layout}>
+        <div className={`${styles.pane} ${styles.mapPane} ${view === 'map' ? '' : styles.paneHiddenMobile}`}>
+          {loading && !locations ? (
+            <div className={`skeleton ${styles.mapSkeleton}`} />
+          ) : (
+            <MapView ariaLabel={t.aedPage.title} center={MAP_CENTER} zoom={13} className={styles.mapWrap}>
+              <MapFlyTo target={flyTarget} defaultZoom={16} />
+              <ClusteredMarkers
+                points={points}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                iconFor={(_point, selected) => createMapMarkerIcon('aed', selected)}
+                popupFor={(point) => {
+                  const loc = point.loc;
+                  return (
+                    <div className={styles.popup}>
+                      <p className={styles.popupTitle}>{loc.name}</p>
+                      <p className={styles.popupRow}>
+                        <MapPin size={13} strokeWidth={2} aria-hidden="true" />
+                        {loc.address}
+                      </p>
+                      {loc.description && <p className={styles.popupDesc}>{loc.description}</p>}
+                      <p className={styles.popupRow}>
+                        <Clock size={13} strokeWidth={2} aria-hidden="true" />
                         {loc.access}
-                      </Badge>
+                      </p>
+                      <a
+                        href={navigateUrl(loc)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={styles.popupLink}
+                      >
+                        {t.aedPage.navigateBtn}
+                        <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
+                      </a>
                     </div>
-                  </button>
-                ))}
+                  );
+                }}
+              />
+            </MapView>
+          )}
+        </div>
+
+        <div className={`${styles.pane} ${styles.listPane} ${view === 'list' ? '' : styles.paneHiddenMobile}`}>
+          <div className={styles.listPanel}>
+            <div className={styles.listControls}>
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder={t.aedPage.searchPlaceholder}
+                ariaLabel={t.aedPage.searchPlaceholder}
+              />
+              <button
+                type="button"
+                className={`${styles.filterChip} ${only247 ? styles.filterActive : ''}`}
+                aria-pressed={only247}
+                onClick={() => setOnly247((v) => !v)}
+              >
+                <Clock size={14} strokeWidth={2} aria-hidden="true" />
+                {t.aedPage.only247}
+              </button>
+            </div>
+            <p className={styles.listCount}>
+              {filteredLocations.length} / {total} {t.aedPage.locationsCount}
+            </p>
+            <div className={styles.listBody}>
+              {loading && !locations && (
+                <div className={styles.list}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="skeleton" style={{ height: '6.5rem' }} />
+                  ))}
+                </div>
+              )}
+
+              {!loading && error && !locations && (
+                <Notice variant="danger">{t.aedPage.dataErrorMsg}</Notice>
+              )}
+
+              {locations && filteredLocations.length === 0 && (
+                <Notice variant="neutral" title={t.common.noResults}>
+                  {t.aedPage.noResults}
+                </Notice>
+              )}
+
+              <div className={styles.list}>
+                {filteredLocations.map((loc) => {
+                  const selected = selectedId === String(loc.id);
+                  const dist = distanceLabel(loc);
+                  const accessVariant = is247(loc.access)
+                    ? 'green'
+                    : isAccessUnknown(loc.access)
+                      ? 'muted'
+                      : 'amber';
+                  return (
+                    <article
+                      key={loc.id}
+                      className={`${styles.listItem} ${selected ? styles.listItemSelected : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className={styles.itemSelect}
+                        aria-pressed={selected}
+                        aria-label={`${t.aedPage.selectedOnMap}: ${loc.name}`}
+                        onClick={() => selectLocation(loc)}
+                      >
+                        <span className={styles.itemName}>{loc.name}</span>
+                        <span className={styles.itemAddress}>
+                          <MapPin size={13} strokeWidth={2} aria-hidden="true" />
+                          {loc.address}
+                        </span>
+                        {loc.description && (
+                          <span className={styles.itemDesc}>{loc.description}</span>
+                        )}
+                        <span className={styles.itemMeta}>
+                          <Badge variant={accessVariant}>
+                            <Clock size={11} strokeWidth={2.2} aria-hidden="true" />
+                            {loc.access}
+                          </Badge>
+                          {dist && (
+                            <span className={styles.dist}>
+                              <LocateFixed size={12} strokeWidth={2} aria-hidden="true" />
+                              {dist}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      <div className={styles.itemActions}>
+                        <button
+                          type="button"
+                          className={styles.itemActionBtn}
+                          onClick={() => {
+                            selectLocation(loc);
+                            setView('map');
+                          }}
+                          aria-label={`${t.aedPage.selectedOnMap}: ${loc.name}`}
+                          title={t.aedPage.selectedOnMap}
+                        >
+                          <MapPin size={15} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                        <a
+                          href={navigateUrl(loc)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={styles.itemActionBtn}
+                          aria-label={`${t.aedPage.navigateTo}: ${loc.name}`}
+                          title={t.aedPage.navigateBtn}
+                        >
+                          <Navigation size={15} strokeWidth={2} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
-            <button
-              className={styles.toggleBtn}
-              aria-label={expanded ? t.aedPage.collapseAria : t.aedPage.expandAria}
-              onClick={() => setExpanded(e => !e)}
-            >
-              {expanded
-                ? t.aedPage.collapseList
-                : `${t.aedPage.showAll} (${sortedLocations.length})`}
-            </button>
-          </>
-        )}
+          </div>
+        </div>
       </div>
+
+      <p className={styles.sourceNote}>{t.aedPage.emergencyInfo}</p>
     </div>
   );
 }

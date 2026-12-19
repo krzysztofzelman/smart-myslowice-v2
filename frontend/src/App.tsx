@@ -1,15 +1,18 @@
-import { useEffect, useCallback, lazy, Suspense, useState } from 'react';
+import { useEffect, useCallback, lazy, Suspense, useState, useMemo } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AssistantContext } from './AssistantContext';
 import Header from './components/Header';
-import Nav from './components/Nav';
+import { MobileNav } from './components/Nav';
 import ErrorBoundary from './components/ErrorBoundary';
 import AIAssistant from './components/AIAssistant';
+import BrandMark from './components/BrandMark';
 import { useTheme } from './hooks/useTheme';
+import type { ThemeMode } from './hooks/useTheme';
 import { ThemeContext } from './ThemeContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
-import type { Theme } from './hooks/useTheme';
 import styles from './App.module.css';
 
+const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const AirPage = lazy(() => import('./pages/AirPage'));
 const AedPage = lazy(() => import('./pages/AedPage'));
 const WeatherPage = lazy(() => import('./pages/WeatherPage'));
@@ -17,81 +20,112 @@ const ToiletsPage = lazy(() => import('./pages/ToiletsPage'));
 const EcoPage = lazy(() => import('./pages/EcoPage'));
 const WaterPage = lazy(() => import('./pages/WaterPage'));
 
-interface Tab {
-  id: string;
-  label: string;
-  icon: string;
+const THEME_MODES: ThemeMode[] = ['auto', 'light', 'dusk', 'dark'];
+const THEME_STORAGE_KEY = 'smart-myslowice-theme';
+
+function getInitialMode(): ThemeMode {
+  if (typeof window === 'undefined') return 'auto';
+  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  if (stored === 'auto' || stored === 'light' || stored === 'dusk' || stored === 'dark') {
+    return stored;
+  }
+  return 'auto';
 }
 
-function PageFallback() {
+function PageFallback({ label }: { label: string }) {
   return (
-    <div className={styles.fallback}>
+    <div className={styles.fallback} role="status">
       <div className={styles.fallbackSpinner} />
-      <p className={styles.fallbackText}>Ładowanie…</p>
+      <p className={styles.fallbackText}>{label}</p>
     </div>
   );
 }
 
-const THEME_CYCLE: Theme[] = ['light', 'dusk', 'dark'];
-
 function InnerApp() {
   const autoTheme = useTheme();
-  const [manual, setManual] = useState<Theme | null>(null);
-  const theme: Theme = manual ?? autoTheme;
+  const [mode, setModeState] = useState<ThemeMode>(getInitialMode);
+  const theme = mode === 'auto' ? autoTheme : mode;
   const location = useLocation();
   const { t } = useLanguage();
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
-  const TABS: Tab[] = [
-    { id: 'air', label: t.app.tabAir, icon: '🌫️' },
-    { id: 'aed', label: t.app.tabAed, icon: '🚑' },
-    { id: 'weather', label: t.app.tabWeather, icon: '⛅' },
-    { id: 'toilets', label: t.app.tabToilets, icon: '🚻' },
-    { id: 'eco', label: t.app.tabEco, icon: '♻️' },
-    { id: 'water', label: t.app.tabWater, icon: '💧' },
-  ];
+  const assistantValue = useMemo(
+    () => ({
+      open: assistantOpen,
+      setOpen: setAssistantOpen,
+      toggle: () => setAssistantOpen((v) => !v),
+    }),
+    [assistantOpen],
+  );
+
+  const setMode = useCallback((next: ThemeMode) => {
+    setModeState(next);
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  }, []);
 
   const cycleTheme = useCallback(() => {
-    const current = (document.documentElement.getAttribute('data-theme') ?? 'dark') as Theme;
-    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(current) + 1) % THEME_CYCLE.length];
-    setManual(next);
+    setModeState((prev) => {
+      const next = THEME_MODES[(THEME_MODES.indexOf(prev) + 1) % THEME_MODES.length];
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+      return next;
+    });
   }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'light' ? '#f2f5f9' : theme === 'dusk' ? '#1a1526' : '#070d16');
+    }
   }, [theme]);
 
-  // Close mobile nav when route changes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [location.pathname]);
 
   return (
-    <ThemeContext.Provider value={{ theme, cycleTheme }}>
+    <ThemeContext.Provider value={{ theme, mode, setMode, cycleTheme }}>
+      <AssistantContext.Provider value={assistantValue}>
       <div className={styles.app}>
+        <a href="#main" className={styles.skipLink}>
+          {t.app.skipToContent}
+        </a>
         <Header />
-        <Nav tabs={TABS} />
-        <main className={styles.main}>
+        <main id="main" className={styles.main} tabIndex={-1}>
           <ErrorBoundary>
-            <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route path="/" element={<AirPage />} />
-                <Route path="/air" element={<Navigate to="/" replace />} />
-                <Route path="/aed" element={<AedPage />} />
-                <Route path="/weather" element={<WeatherPage />} />
-                <Route path="/toilets" element={<ToiletsPage />} />
-                <Route path="/eco" element={<EcoPage />} />
-                <Route path="/water" element={<WaterPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+            <Suspense fallback={<PageFallback label={t.common.loading} />}>
+              <div key={location.pathname} className={styles.pageEnter}>
+                <Routes>
+                  <Route path="/" element={<OverviewPage />} />
+                  <Route path="/air" element={<AirPage />} />
+                  <Route path="/aed" element={<AedPage />} />
+                  <Route path="/weather" element={<WeatherPage />} />
+                  <Route path="/toilets" element={<ToiletsPage />} />
+                  <Route path="/eco" element={<EcoPage />} />
+                  <Route path="/water" element={<WaterPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </div>
             </Suspense>
           </ErrorBoundary>
         </main>
         <footer className={styles.footer}>
-          <p><strong>Smart Mysłowice</strong> — {t.app.footer}</p>
-          <p className={styles.footerSub}>Dane przykładowe wymagają weryfikacji z Urzędem Miasta · 2026</p>
+          <div className={styles.footerInner}>
+            <div className={styles.footerBrand}>
+              <BrandMark size={24} />
+              <span>
+                <strong>Smart Mysłowice</strong> — {t.app.footer}
+              </span>
+            </div>
+            <p className={styles.footerNote}>
+              {t.app.footerNote} · {new Date().getFullYear()}
+            </p>
+          </div>
         </footer>
+        <MobileNav />
         <AIAssistant />
       </div>
+      </AssistantContext.Provider>
     </ThemeContext.Provider>
   );
 }

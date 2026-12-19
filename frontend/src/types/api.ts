@@ -36,6 +36,13 @@ export interface WeatherData {
   icon: string;
   sunrise: number;
   sunset: number;
+  /** Flaga danych zastępczych zwracana przez /api/weather */
+  _mock?: boolean;
+  /** Opcjonalne pola — wyświetlane tylko, gdy źródło je udostępnia */
+  windDeg?: number;
+  pressure?: number;
+  visibility?: number;
+  uvIndex?: number;
 }
 
 export interface ToiletLocation {

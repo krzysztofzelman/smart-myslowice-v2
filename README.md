@@ -50,7 +50,8 @@
 | Routing | [React Router](https://reactrouter.com) | ^7.15.0 |
 | Mapy | [Leaflet](https://leafletjs.com) + [react-leaflet](https://react-leaflet.js.org) | ^1.9.4 / ^5.0.0 |
 | Wykresy | [Chart.js](https://www.chartjs.org) + [react-chartjs-2](https://react-chartjs-2.js.org) | ^4.5.1 / ^5.3.1 |
-| Backend | [Express](https://expressjs.com) | ^5.2.1 |
+| API lokalne | ASP.NET Core Web API, C# 14, xUnit | .NET 10 LTS |
+| Express | [Express](https://expressjs.com) | ^5.2.1 |
 | Bezpieczeństwo | [Helmet](https://helmetjs.github.io) + [express-rate-limit](https://express-rate-limit.mintlify.app) | ^8.2.0 / ^8.5.2 |
 | Testy | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com) | ^4.1.5 / ^16.3.2 |
 | Linter | [ESLint](https://eslint.org) (flat config) + [typescript-eslint](https://typescript-eslint.io) | ^10.3.0 / ^8.59.2 |
@@ -63,50 +64,63 @@
 
 ---
 
-## Wymagania wstępne
+## Uruchomienie lokalne
 
-- **Node.js** 18.x+ (zalecane 22.x LTS)
-- **npm** 9.x+
-- Klucze API — **opcjonalne** (aplikacja działa w pełni na danych mockowych)
+Wymagane są SDK .NET 10, Node.js (zalecany 24 lub 26) i npm. Plik `global.json` wybiera zainstalowane SDK 10.0 nawet przy obecności .NET 11. Pierwsze przywrócenie pakietów wymaga dostępu do NuGet i rejestru npm.
 
----
+### Visual Studio Community 2026
 
-## Instalacja i uruchomienie lokalnie
+1. Zainstaluj pakiet roboczy **ASP.NET i tworzenie aplikacji internetowych**. Upewnij się, że `node` i `npm` są w PATH widocznym dla IDE.
+2. Otwórz **SmartMyslowice.slnx** z katalogu głównego. Wybierz **Debug**, projekt startowy **SmartMyslowice.Api** i profil **Dashboard**.
+3. Naciśnij **F5**. Kompilacja Debug wykona `npm ci`, jeśli brakuje lokalnego pakietu Vite. Profil uruchamia API, Express i Vite. Po starcie serwerów Vite otwiera [dashboard](http://localhost:5173/). Dlatego opcja `launchBrowser` w Visual Studio jest wyłączona.
+4. Ustaw punkt przerwania na `return service.GetAll();` w `Controllers/AedController.cs` i otwórz [zakładkę AED](http://localhost:5173/aed). Wznów przez **F5**. **Shift+F5** kończy debugowanie. Karta w zewnętrznej przeglądarce może pozostać otwarta.
 
-```bash
-# 1. Sklonuj
-git clone https://github.com/krzysztofzelman/smart-myslowice-v2.git
-cd smart-myslowice-v2/frontend
+Profil **Api** uruchamia samą aplikację .NET. Nie uruchamiaj drugiego zestawu serwerów na tych samych portach. Vite ma włączony `strictPort`. W przypadku konfliktu zwolnij zajęty port i uruchom profil ponownie.
 
-# 2. Zainstaluj zależności
-npm install
+### Tryb terminalowy
 
-# 3. Uruchom (frontend Vite + API lokalnie)
-npm run dev:all
-```
-
-> `npm run dev:all` uruchamia jednocześnie:
-> - Vite dev server na `http://localhost:5173` (frontend z HMR)
-> - Lokalny serwer API na `http://localhost:3001` (Express, dynamicznie ładuje `api/*.js`)
->
-> Vite proxy automatycznie kieruje `/api/*` na lokalny serwer API.
-
-Aplikacja dostępna pod **http://localhost:5173**.
-
-### Inne tryby
+Polecenia wykonuj w katalogu głównym. Wybierz jeden sposób startu.
 
 ```bash
-npm run dev          # Tylko frontend (API niedostępne)
-npm run dev:api      # Tylko serwer API
-npm run build        # Budowa produkcyjna (dist/)
-node server.js       # Serwer produkcyjny (wymaga dist/)
+dotnet run --project backend/SmartMyslowice.Api --launch-profile Dashboard
+# Równoważny skrót
+npm --prefix frontend run dev:all
 ```
 
----
+Osobno można używać `npm --prefix frontend run dev` (Vite), `npm --prefix frontend run dev:api` (Express) i `dotnet run --project backend/SmartMyslowice.Api --launch-profile Api`. Po zmianach pliku blokady odtwórz zależności poleceniem `npm --prefix frontend ci`.
+
+W Windows, gdy ścieżka zawiera znak `#`, skrypt `vite-root.mjs` tworzy w katalogu tymczasowym użytkownika dowiązanie katalogowe (junction) do `frontend`. Profil Dashboard i skrypty npm uruchamiają Vite przez `run-vite.mjs` z opcją Node `--preserve-symlinks`. Dzięki temu także pliki klienta Vite w `node_modules` są ładowane przez dowiązanie. Samo ustawienie `resolve.preserveSymlinks` w konfiguracji Vite nie wpływa na sposób, w jaki Node importuje pakiet `vite`.
+
+## Architektura i migracja API
+
+| Adres lokalny | Rola |
+|---|---|
+| http://localhost:5173 | React + TypeScript z HMR i proxy Vite |
+| http://127.0.0.1:5274 | Kestrel, `GET /api/aed`, [health](http://127.0.0.1:5274/health) i [OpenAPI w Development](http://127.0.0.1:5274/openapi/v1.json) |
+| http://localhost:3001 | Express z dynamicznym ładowaniem `frontend/api/*.js` |
+
+React wysyła żądania względne. Pierwsza reguła w `vite.config.js` przekazuje dokładną ścieżkę `/api/aed`, także z końcowym ukośnikiem i parametrami, do .NET. Pozostałe żądania `/api/*` trafiają do Express. Trasa Reacta `/aed` służy do wyświetlenia strony.
+
+Kontroler pobiera przez DI singleton `AedService` z 14 lokalizacjami. DTO zachowuje kontrakt `AedLocation` z `frontend/src/types/api.ts`. API używa wbudowanego logowania i ProblemDetails. Nie wymaga bazy. `/health` sprawdza sam proces API.
+
+Tylko w Development profil Dashboard włącza `DashboardService`. Jeden proces Node obsługuje Express i Vite. Po uruchomieniu obu wysyła sygnał gotowości do .NET. Zdarzenie `ApplicationStarted` zezwala na otwarcie przeglądarki. Zamknięcie potoku wejściowego po zakończeniu procesu API zatrzymuje Node, także przy przerwaniu debugowania.
+
+**Zakres migracji** obejmuje ruch z Vite. Produkcyjny `frontend/server.js` i wewnętrzne wywołania asystenta nadal używają JS, w tym `api/aed.js`. Przy aktualizacji AED utrzymuj zgodność obu zbiorów do czasu przełączenia tych odbiorców.
+
+Kolejne etapy proponujemy realizować po jednej trasie.
+
+1. Przenieś dane statyczne `toilets`, potem `eco`.
+2. Dodaj `water-level` z testami czasu życia cache i niedostępności IMGW.
+3. Przenieś `weather`, następnie `air` i `air-history`, uwzględniając klucze, limity i dane zastępcze.
+4. Przenieś `ai-assistant` po ustabilizowaniu zależnych tras. Dla wyłączonych tras transportu zachowaj 410 do decyzji o ich przyszłości.
+
+Przed każdą zmianą zapisz kontrakt JS i przypadki błędów. Dodaj kontroler i testy xUnit, porównaj odpowiedzi i dopiero wtedy umieść precyzyjną regułę przed ogólnym proxy. Zaktualizuj `check-api.mjs` i sprawdź stronę w React. Regułę można wycofać, dopóki obsługa w Express pozostaje dostępna.
 
 ## Zmienne środowiskowe
 
-Plik `.env` w `frontend/` (skopiuj z `.env.example`). Wszystkie klucze są opcjonalne.
+Klucze są opcjonalne. W trybie lokalnym skopiuj `frontend/.env.example` do `frontend/.env.local`, jeżeli potrzebujesz integracji. Nie nadpisuj istniejącego pliku. Zmienne `VITE_*` są publiczne w przeglądarce. Express produkcyjny używa `frontend/.env`.
+
+.NET odczytuje `appsettings.json`, w Development również User Secrets projektu API, a następnie zmienne środowiskowe. W Visual Studio wybierz **Zarządzaj wpisami tajnymi użytkownika** w projekcie API. Do obsługi AED nie potrzeba sekretów. W repozytorium przechowuj tylko ustawienia jawne.
 
 | Zmienna | Wymagany | Źródło | Opis |
 |---|---|---|---|
@@ -116,6 +130,7 @@ Plik `.env` w `frontend/` (skopiuj z `.env.example`). Wszystkie klucze są opcjo
 | `AI_API_KEY` | ❌ (rules) | OpenAI / Anthropic | Asystent AI (LLM) |
 | `AI_MODEL` | ❌ | — | Np. `gpt-4`, `claude-3-haiku` |
 | `AI_API_URL` | ❌ | — | Endpoint LLM |
+| `API_DEV_PORT` | Nie | lokalnie | Port Express w Development (domyślnie 3001) |
 | `PORT` | ❌ | — | Port Express (domyślnie 3001) |
 
 ---
@@ -146,6 +161,11 @@ Szczegółowa instrukcja: **[frontend/DEPLOY.md](frontend/DEPLOY.md)**
 
 ```
 smart-myslowice/
+├── SmartMyslowice.slnx
+├── global.json
+├── backend/
+│   ├── SmartMyslowice.Api/         # Controllers, Services, Models, DTOs, Properties
+│   └── SmartMyslowice.Tests/       # xUnit, WebApplicationFactory
 ├── frontend/
 │   ├── api/                        # Endpointy API (Node.js ESM)
 │   │   ├── aed.js                  #   AED (statyczne)
@@ -210,6 +230,8 @@ smart-myslowice/
 │   │       └── api/
 │   │           └── ai-assistant.test.js # 14 testów
 │   ├── server.js                   # Serwer produkcyjny Express
+│   ├── dev-dashboard.mjs           # Express + Vite pod kontrolą .NET
+│   ├── check-api.mjs               # Porównanie API przez HTTP
 │   ├── dev-api-server.mjs          # Lokalny serwer API (dev)
 │   ├── ecosystem.config.cjs        # PM2 config
 │   ├── eslint.config.js            # Flat config ESLint v10
@@ -247,12 +269,19 @@ smart-myslowice/
 ## Testy
 
 ```bash
-cd frontend
-npm test              # Uruchom wszystkie (CI mode)
-npx vitest --ui       # UI w przeglądarce
+dotnet restore
+dotnet build
+dotnet test
+npm --prefix frontend run build
+npm --prefix frontend test -- --run
+
+# Przy działającym profilu Dashboard
+npm --prefix frontend run check:api
 ```
 
-43 testy w 8 plikach:
+xUnit sprawdza kontrakt i UTF-8 AED, health, dostępność OpenAPI i ProblemDetails. Skrypt `check:api` sprawdza, czy `/@vite/client`, `/@vite/env` i `/src/main.tsx` zwracają JavaScript. Porównuje też bajty odpowiedzi AED z Node, .NET i Vite oraz sprawdza pozostałe trasy. Wymaga dostępu do IMGW dla pierwszego odczytu stanu wód. Przy niestandardowym porcie Express ustaw też `API_DEV_PORT` w środowisku skryptu.
+
+Vitest obejmuje 43 testy w 8 plikach.
 
 | Plik | Testy | Zakres |
 |---|---|---|
@@ -308,11 +337,11 @@ npx vitest --ui       # UI w przeglądarce
 ```bash
 git clone https://github.com/krzysztofzelman/smart-myslowice-v2.git
 cd smart-myslowice-v2/frontend
-npm install
+npm ci
 npm run dev:all
 
 # Przed PR:
-npm run lint && npm test && npx tsc --noEmit
+npm run lint && npm test -- --run && npx tsc --noEmit
 ```
 
 ---
@@ -327,6 +356,6 @@ Dane zewnętrzne podlegają odrębnym licencjom ich dostawców (patrz sekcja [Ź
 
 ## O projekcie
 
-Dashboard miejski agregujący otwarte dane publiczne dla Mysłowic. Projekt edukacyjny łączący nowoczesny frontend (React 19, Vite 6, TypeScript 6) z backendem Express i deploymentem na VPS Ubuntu przez PM2 + Nginx.
+Dashboard miejski agregujący otwarte dane publiczne dla Mysłowic. Projekt edukacyjny łączący nowoczesny frontend (React 19, Vite 6, TypeScript 6) z ASP.NET Core, Express i deploymentem na VPS Ubuntu przez PM2 + Nginx.
 
 **[smart-myslowice.pl](https://smart-myslowice.pl)** — Twoje miasto w zasięgu kliknięcia.

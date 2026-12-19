@@ -6,12 +6,10 @@ interface CityBorderProps {
   borderColor: string;
 }
 
-export default function CityBorder({ borderColor }: CityBorderProps) {
-  const map = useMap();
-  const layerRef = useRef<L.GeoJSON | null>(null);
+let borderGeometryPromise: Promise<GeoJSON.Geometry | null> | null = null;
 
-  useEffect(() => {
-    let cancelled = false;
+function loadCityBorder(): Promise<GeoJSON.Geometry | null> {
+  if (!borderGeometryPromise) {
     const url =
       'https://nominatim.openstreetmap.org/search?' +
       new URLSearchParams({
@@ -20,22 +18,45 @@ export default function CityBorder({ borderColor }: CityBorderProps) {
         format: 'json',
         limit: '1',
       });
-    fetch(url)
+    borderGeometryPromise = fetch(url)
       .then((r) => r.json())
       .then((data: Record<string, unknown>[]) => {
-        if (cancelled) return;
-        const geo = (data?.[0] as Record<string, unknown> | undefined)
-          ?.geojson;
-        if (!geo) return;
-        const layer = L.geoJSON(
-          { type: 'Feature', geometry: geo } as GeoJSON.Feature,
-          {
-            style: { color: borderColor, weight: 2, fillOpacity: 0 },
-          }
-        ).addTo(map);
-        layerRef.current = layer;
+        const geo = (data?.[0] as Record<string, unknown> | undefined)?.geojson;
+        return (geo as GeoJSON.Geometry | undefined) ?? null;
       })
-      .catch((err: Error) => console.warn('[CityBorder]', err));
+      .catch((err: Error) => {
+        console.warn('[CityBorder]', err);
+        borderGeometryPromise = null;
+        return null;
+      });
+  }
+  return borderGeometryPromise;
+}
+
+export default function CityBorder({ borderColor }: CityBorderProps) {
+  const map = useMap();
+  const layerRef = useRef<L.GeoJSON | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void loadCityBorder().then((geometry) => {
+      if (cancelled || !geometry) return;
+      const layer = L.geoJSON(
+        { type: 'Feature', geometry } as GeoJSON.Feature,
+        {
+          style: {
+            color: borderColor,
+            weight: 1.6,
+            opacity: 0.7,
+            fillColor: borderColor,
+            fillOpacity: 0.03,
+          },
+        },
+      ).addTo(map);
+      layerRef.current = layer;
+    });
+
     return () => {
       cancelled = true;
       if (layerRef.current) {
@@ -46,7 +67,7 @@ export default function CityBorder({ borderColor }: CityBorderProps) {
   }, [map, borderColor]);
 
   useEffect(() => {
-    layerRef.current?.setStyle({ color: borderColor });
+    layerRef.current?.setStyle({ color: borderColor, fillColor: borderColor });
   }, [borderColor]);
 
   return null;

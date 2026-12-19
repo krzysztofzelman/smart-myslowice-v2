@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Send, Sparkles, X } from 'lucide-react';
 import { useAIAssistant } from '../hooks/useAIAssistant';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useAssistantContext } from '../AssistantContext';
 import styles from './AIAssistant.module.css';
 
 interface Message {
@@ -9,17 +11,15 @@ interface Message {
   content: string;
   suggestedPath?: string;
   data?: Record<string, unknown>;
+  isError?: boolean;
 }
 
 export default function AIAssistant() {
-  const [open, setOpen] = useState(false);
+  const assistant = useAssistantContext();
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = assistant ? assistant.open : localOpen;
+  const setOpen = assistant ? assistant.setOpen : setLocalOpen;
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: 'assistant',
-      content: 'Cześć! Jestem asystentem Smart Mysłowice. Zadaj pytanie o miasto! 🌆',
-    },
-  ]);
   const { sendQuery, loading, error } = useAIAssistant();
   const { t, lang } = useLanguage();
   const location = useLocation();
@@ -29,13 +29,20 @@ export default function AIAssistant() {
   const pendingQueryRef = useRef(false);
   const prevErrorRef = useRef<string | null>(null);
 
+  const [messages, setMessages] = useState<Message[]>([
+    { role: 'assistant', content: t.aiAssistant.greeting },
+  ]);
+
   // Ustaw początkową wiadomość po zmianie języka
   useEffect(() => {
-    if (messages.length === 1 && messages[0].role === 'assistant') {
-      const greeting = t.aiAssistant.greeting;
-      setMessages([{ role: 'assistant', content: greeting }]);
-    }
-  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].role === 'assistant' && !prev[0].isError) {
+        return [{ role: 'assistant', content: t.aiAssistant.greeting }];
+      }
+      return prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
 
   // Auto-scroll do najnowszej wiadomości
   useEffect(() => {
@@ -60,7 +67,8 @@ export default function AIAssistant() {
         ...prev,
         {
           role: 'assistant',
-          content: `❌ ${error}`,
+          content: error,
+          isError: true,
         },
       ]);
     }
@@ -90,7 +98,6 @@ export default function AIAssistant() {
         },
       ]);
     }
-    // Gdy sendQuery zwróci null, useEffect [error] doda komunikat błędu do czatu
   }, [input, loading, sendQuery, location.pathname]);
 
   const handleKeyDown = useCallback(
@@ -108,54 +115,54 @@ export default function AIAssistant() {
       navigate(path);
       setOpen(false);
     },
-    [navigate],
+    [navigate, setOpen],
   );
 
   return (
     <div className={styles.wrapper}>
-      {/* Przycisk otwierania/zamykania */}
-      <button
-        className={`${styles.toggle} ${open ? styles.toggleActive : ''}`}
-        onClick={() => setOpen((v) => !v)}
-        aria-label={open ? t.aiAssistant.close : t.aiAssistant.open}
-        title={open ? t.aiAssistant.close : t.aiAssistant.title}
-      >
-        <span className={styles.toggleIcon}>{open ? '✕' : '🤖'}</span>
-        {!open && <span className={styles.toggleLabel}>{t.aiAssistant.title}</span>}
-      </button>
-
-      {/* Panel czatu */}
       {open && (
-        <div className={styles.panel} role="dialog" aria-label={`${t.aiAssistant.cityAssistant} Smart Mysłowice`}>
-          {/* Nagłówek */}
+        <div
+          className={styles.panel}
+          role="dialog"
+          aria-label={`${t.aiAssistant.cityAssistant} Smart Mysłowice`}
+        >
           <div className={styles.header}>
-            <span className={styles.headerIcon}>🤖</span>
-            <span className={styles.headerTitle}>{t.aiAssistant.cityAssistant}</span>
+            <span className={styles.headerIcon} aria-hidden="true">
+              <Sparkles size={17} strokeWidth={2} />
+            </span>
+            <div className={styles.headerText}>
+              <span className={styles.headerTitle}>{t.aiAssistant.cityAssistant}</span>
+              <span className={styles.headerSub}>Smart Mysłowice</span>
+            </div>
           </div>
 
-          {/* Lista wiadomości */}
           <div className={styles.messages} ref={listRef}>
             {messages.map((msg, i) => (
               <div
                 key={i}
-                className={`${styles.bubble} ${msg.role === 'user' ? styles.userBubble : styles.assistantBubble}`}
+                className={`${styles.bubble} ${msg.role === 'user' ? styles.userBubble : styles.assistantBubble} ${msg.isError ? styles.errorBubble : ''}`}
                 role="region"
-                aria-label={msg.role === 'user' ? 'Twoja wiadomość' : 'Odpowiedź asystenta'}
+                aria-label={msg.role === 'user' ? t.aiAssistant.userMessage : t.aiAssistant.assistantMessage}
               >
                 <div className={styles.bubbleContent}>{msg.content}</div>
                 {msg.role === 'assistant' && msg.suggestedPath && (
                   <button
+                    type="button"
                     className={styles.suggestedLink}
                     onClick={() => handleSuggestionClick(msg.suggestedPath!)}
                     aria-label={`${t.aiAssistant.goToPage}: ${msg.suggestedPath}`}
                   >
-                    🔗 {t.aiAssistant.showDetails}
+                    <span>{t.aiAssistant.showDetails}</span>
+                    <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
                   </button>
                 )}
               </div>
             ))}
             {loading && (
-              <div className={`${styles.bubble} ${styles.assistantBubble}`} aria-label="Asystent pisze">
+              <div
+                className={`${styles.bubble} ${styles.assistantBubble}`}
+                aria-label={t.aiAssistant.typing}
+              >
                 <div className={styles.typing}>
                   <span className={styles.typingDot} />
                   <span className={styles.typingDot} />
@@ -165,7 +172,6 @@ export default function AIAssistant() {
             )}
           </div>
 
-          {/* Pole wprowadzania */}
           <div className={styles.inputRow}>
             <input
               ref={inputRef}
@@ -180,18 +186,33 @@ export default function AIAssistant() {
               aria-label={t.aiAssistant.placeholder}
             />
             <button
+              type="button"
               className={styles.sendBtn}
               onClick={handleSubmit}
               disabled={!input.trim() || loading}
               aria-label={t.aiAssistant.send}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
+              <Send size={16} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </div>
+      )}
+
+      {!assistant && (
+        <button
+          type="button"
+          className={`${styles.toggle} ${open ? styles.toggleActive : ''}`}
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? t.aiAssistant.close : t.aiAssistant.open}
+          title={open ? t.aiAssistant.close : t.aiAssistant.title}
+        >
+          {open ? (
+            <X size={19} strokeWidth={2.2} aria-hidden="true" />
+          ) : (
+            <Sparkles size={19} strokeWidth={2} aria-hidden="true" />
+          )}
+          {!open && <span className={styles.toggleLabel}>{t.aiAssistant.title}</span>}
+        </button>
       )}
     </div>
   );

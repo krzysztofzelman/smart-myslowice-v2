@@ -14,7 +14,7 @@ export default function Card({ children, accent, className = '', style, onClick,
   const isClickable = Boolean(onClick);
   return (
     <div
-      className={`${styles.card} ${className}`}
+      className={`${styles.card} ${isClickable ? styles.interactive : ''} ${className}`}
       style={{ ...(accent ? { borderTopColor: accent } : {}), ...style }}
       onClick={onClick}
       title={title}

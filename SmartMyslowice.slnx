@@ -1,0 +1,16 @@
+<Solution>
+  <Project Path="backend/SmartMyslowice.Api/SmartMyslowice.Api.csproj" />
+  <Project Path="backend/SmartMyslowice.Tests/SmartMyslowice.Tests.csproj" />
+  <Folder Name="/Frontend/">
+    <File Path="frontend/package.json" />
+    <File Path="frontend/vite.config.js" />
+    <File Path="frontend/dev-api-server.mjs" />
+    <File Path="frontend/dev-dashboard.mjs" />
+    <File Path="frontend/run-vite.mjs" />
+    <File Path="frontend/vite-root.mjs" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>

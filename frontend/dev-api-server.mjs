@@ -1,7 +1,7 @@
 /**
  * Dev API server — uruchamia api/*.js (Vercel Serverless Functions) lokalnie.
  * Uruchom w osobnym terminalu obok `npm run dev`.
- * Vite proxy kieruje /api/* na ten serwer.
+ * Vite kieruje tu /api/* z wyjątkiem /api/aed.
  *
  * Uwaga: Express 5 — req.query jest read-only, nie przypisuj do niego.
  */
@@ -12,7 +12,6 @@ import { fileURLToPath, pathToFileURL } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = process.env.API_DEV_PORT || 3001;
 const API_DIR = join(__dirname, 'api');
 
 // Load .env.local if exists (bez dotenv, manualnie)
@@ -65,7 +64,8 @@ for (const file of files) {
   console.log(`  ✓ ${route.padEnd(25)} ← ${file}`);
 }
 
-app.listen(PORT, () => {
+const PORT = Number(process.env.API_DEV_PORT || 3001);
+export const apiServer = app.listen(PORT, 'localhost', () => {
   console.log(`\nAPI dev server: http://localhost:${PORT}`);
   console.log(`Loaded ${loaded} handler(s) from ${API_DIR}\n`);
 });

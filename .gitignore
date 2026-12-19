@@ -1,17 +1,23 @@
 # Zależności
 node_modules/
-backend/node_modules/
-frontend/node_modules/
 
 # Build
-frontend/dist/
-frontend/.vite/
+dist/
+.vite/
+bin/
+obj/
+TestResults/
+coverage/
 
 # Środowisko — NIGDY nie wrzucaj kluczy API!
 .env
-.env.local
-.env.*.local
-backend/.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+*.pfx
+*.pem
+*.key
 
 # Logi
 *.log
@@ -23,6 +29,7 @@ logs/
 Thumbs.db
 
 # IDE
+.vs/
 .vscode/
 .idea/
 *.suo
@@ -31,4 +38,7 @@ Thumbs.db
 # Claude Code
 .claude/
 CLAUDE.md
-".qwen/"  
+.qwen/
+
+# Lokalny raport redesignu (zrzuty ekranu, narzędzia weryfikacji)
+.ui-report/

@@ -1,0 +1,115 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-text);
+  transform-origin: center;
+}
+
+.sun {
+  color: var(--color-sun);
+  animation: sunPulse 5s ease-in-out infinite;
+}
+
+.moon {
+  color: var(--color-accent);
+  animation: moonFloat 6s ease-in-out infinite;
+}
+
+.cloud {
+  color: var(--color-text-secondary);
+  animation: cloudDrift 7s ease-in-out infinite;
+}
+
+.rain {
+  color: var(--color-accent);
+  animation: rainBob 3.2s ease-in-out infinite;
+}
+
+.storm {
+  color: var(--color-warning);
+  animation: stormFlash 4.5s ease-in-out infinite;
+}
+
+.snow {
+  color: var(--color-accent);
+  animation: snowSway 5s ease-in-out infinite;
+}
+
+@keyframes sunPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.92;
+  }
+}
+
+@keyframes moonFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes cloudDrift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes rainBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.5px);
+  }
+}
+
+@keyframes stormFlash {
+  0%,
+  88%,
+  100% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 0.55;
+  }
+  96% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes snowSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun,
+  .moon,
+  .cloud,
+  .rain,
+  .storm,
+  .snow {
+    animation: none;
+  }
+}
