@@ -37,4 +37,25 @@ public sealed class AedService
     ];
 
     public IReadOnlyList<AedLocation> GetAll() => locations;
+
+    public int GetTotalCount()
+    {
+        return locations.Count;
+    }
+    public int CountAvailable24Hours()
+    {
+        int count = 0;
+
+        foreach (var location in locations)
+        {
+            if (location.Access == "24/7")
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+
 }
