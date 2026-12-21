@@ -46,6 +46,21 @@
         {
             return currentLevel - previousLevel;
         }
+        public bool IsSupportedRiver(string riverName)
+        {
+            return riverName.ToLower().Contains("wisła") ||
+                riverName.ToLower().Contains("przemsza") ||
+                riverName.ToLower().Contains("brynica");
+
+        }
+        public bool IsStationInRange(double distanceKm)
+        {
+            return distanceKm <= 50 && distanceKm >= 0;
+        }
+        public bool ShouldIncludeStation(string riverName, double distanceKm)
+        {
+            return IsSupportedRiver(riverName) && IsStationInRange(distanceKm);
+        }
 
     }
 }
