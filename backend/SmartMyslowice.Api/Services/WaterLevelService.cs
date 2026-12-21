@@ -57,10 +57,15 @@
         {
             return distanceKm <= 50 && distanceKm >= 0;
         }
-        public bool ShouldIncludeStation(string riverName, double distanceKm)
+        public bool ShouldIncludeStation(string riverName, double distanceKm, string stationId)
         {
+            if (stationId == "150190070")
+            {
+                return true; 
+            }
             return IsSupportedRiver(riverName) && IsStationInRange(distanceKm);
         }
+
 
     }
 }
