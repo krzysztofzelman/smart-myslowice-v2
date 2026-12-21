@@ -29,7 +29,12 @@
       "Bash(do *)",
       "Bash(npm test)",
       "Bash(start *)",
-      "Bash(f *)"
+      "Bash(f *)",
+      "Read(D:\\Dane\\Projekty\\smart-myslowice-v2/**)",
+      "Read(D:\\Dane\\Projekty/**)",
+      "Bash(where *)",
+      "Bash(wsl *)",
+      "Bash(sshpass *)"
     ]
   },
   "$version": 4

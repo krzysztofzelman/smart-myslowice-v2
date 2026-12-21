@@ -3,19 +3,24 @@
     public class WaterLevelService
     {
 
-        public string GetWaterLevelStatus(decimal waterLevel, decimal warningLevel, decimal alarmLevel)
+        public string GetWaterLevelStatus(decimal? waterLevel, decimal? warningLevel, decimal? alarmLevel)
         {
-            if (waterLevel >= alarmLevel)
+            if (waterLevel == null)
             {
-                return "Alarm";
+                return "unknown";
+            }
+
+            else if (waterLevel >= alarmLevel)
+            {
+                return "danger";
             }
             else if (waterLevel >= warningLevel)
             {
-                return "Warning";
+                return "warning";
             }
             else
             {
-                return "Normal";
+                return "safe";
             }
 
         }
@@ -41,5 +46,6 @@
         {
             return currentLevel - previousLevel;
         }
+
     }
 }
