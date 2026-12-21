@@ -46,8 +46,12 @@
         {
             return currentLevel - previousLevel;
         }
-        public bool IsSupportedRiver(string riverName)
+        public bool IsSupportedRiver(string? riverName)
         {
+            if (riverName == null)
+            {
+                return false;
+            }
             return riverName.ToLower().Contains("wisła") ||
                 riverName.ToLower().Contains("przemsza") ||
                 riverName.ToLower().Contains("brynica");
@@ -66,6 +70,25 @@
             return IsSupportedRiver(riverName) && IsStationInRange(distanceKm);
         }
 
+        public string GetRiverName(string stationId, string riverName)
+        {
+            if (stationId == "150190070")
+            {
+                return "Brynica";
+            }
+
+            return riverName;
+        }
+
+        public int? ParseWaterLevel(string? waterLevelText)
+        {
+            if (int.TryParse(waterLevelText, out int waterLevel))
+            {
+                return waterLevel;
+            }
+
+            return null;
+        }
 
     }
 }
