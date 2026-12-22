@@ -1,4 +1,6 @@
-﻿namespace SmartMyslowice.Api.Services
+﻿using System.Globalization;
+
+namespace SmartMyslowice.Api.Services
 {
     public class WaterLevelService
     {
@@ -85,6 +87,15 @@
             if (int.TryParse(waterLevelText, out int waterLevel))
             {
                 return waterLevel;
+            }
+
+            return null;
+        }
+        public double? ParseCoordinate(string? coordinateText)
+        {
+            if (double.TryParse(coordinateText, NumberStyles.Float, CultureInfo.InvariantCulture, out double coordinate))
+            {
+                return coordinate;
             }
 
             return null;
