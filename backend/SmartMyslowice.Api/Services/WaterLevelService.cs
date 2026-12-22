@@ -100,6 +100,10 @@ namespace SmartMyslowice.Api.Services
 
             return null;
         }
+        public bool IsValidLatitude(double latitude)
+        {
+            return latitude >= -90 && latitude <=90;
+        }
 
 
     }
