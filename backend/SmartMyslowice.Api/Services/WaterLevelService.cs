@@ -115,6 +115,20 @@ namespace SmartMyslowice.Api.Services
             return IsValidLatitude (latitude) && IsValidLongitude(longitude);
         }
 
+        public double ConvertDegreesToRadians(double degrees)
+        {
+            return degrees * Math.PI / 180;
+        }
+
+        public double CalculateDistanceKm(double latitude1, double longitude1, double latitude2, double longitude2)
+        {
+            double earthRadiusKm = 6371;
+
+            double latitudeDifference = latitude2 - latitude1;
+            double longitudeDifference = longitude2 - longitude1;
+
+            return 0;
+        }
 
     }
 }
