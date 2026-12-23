@@ -105,6 +105,16 @@ namespace SmartMyslowice.Api.Services
             return latitude >= -90 && latitude <=90;
         }
 
+        public bool IsValidLongitude (double longitude)
+        {
+            return longitude >= -180 && longitude <= 180;
+        }
+
+        public bool AreCoordinatesValid(double latitude, double longitude)
+        {
+            return IsValidLatitude (latitude) && IsValidLongitude(longitude);
+        }
+
 
     }
 }
