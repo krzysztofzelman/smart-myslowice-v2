@@ -19,6 +19,10 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ImgwClient>();
 builder.Services.AddSingleton<AedService>();
 builder.Services.AddSingleton<WaterLevelService>();
+builder.Services.AddSingleton<GiosClient>();
+builder.Services.AddSingleton<AirlyClient>();
+builder.Services.AddSingleton<AirQualityService>();
+builder.Services.AddSingleton<AirHistoryService>();
 
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Dashboard:Enabled"))
 {

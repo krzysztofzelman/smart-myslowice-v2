@@ -16,6 +16,14 @@ export default defineConfig(({ mode }) => ({
         target: "http://127.0.0.1:5274",
         changeOrigin: true,
       },
+      "^/api/air-history(?:/|\\?|$)": {
+        target: "http://127.0.0.1:5274",
+        changeOrigin: true,
+      },
+      "^/api/air(?:/|\\?|$)": {
+        target: "http://127.0.0.1:5274",
+        changeOrigin: true,
+      },
       "/api": {
         target: `http://localhost:${loadEnv(mode, process.cwd(), "API_DEV_PORT").API_DEV_PORT || 3001}`,
         changeOrigin: true,
