@@ -1,4 +1,5 @@
-﻿using SmartMyslowice.Api.Services;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SmartMyslowice.Api.Services;
 using Xunit;
 
 namespace SmartMyslowice.Tests;
@@ -8,7 +9,14 @@ public class WaterLevelServiceTests
     [Fact]
     public void CalculateDistanceKm_SameCoordinates_ReturnsZero()
     {
-        WaterLevelService service = new WaterLevelService();
+        var services = new ServiceCollection();
+        services.AddHttpClient();
+
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        ImgwClient imgwClient = new ImgwClient(factory);
+        WaterLevelService service = new WaterLevelService(imgwClient);
 
         double result = service.CalculateDistanceKm(50, 19, 50, 19);
 
@@ -18,7 +26,14 @@ public class WaterLevelServiceTests
     [Fact]
     public void IsStationInRange_ValidDistance_ReturnsTrue()
     {
-        WaterLevelService service = new WaterLevelService();
+        var services = new ServiceCollection();
+        services.AddHttpClient();
+
+        using var provider = services.BuildServiceProvider();
+
+        var factory = provider.GetRequiredService<IHttpClientFactory>();
+        ImgwClient imgwClient = new ImgwClient(factory);
+        WaterLevelService service = new WaterLevelService(imgwClient);
 
         bool result = service.IsStationInRange(30);
 

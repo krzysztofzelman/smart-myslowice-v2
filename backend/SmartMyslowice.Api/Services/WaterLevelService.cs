@@ -1,9 +1,25 @@
 ﻿using System.Globalization;
+using SmartMyslowice.Api.DTOs;
 
 namespace SmartMyslowice.Api.Services
 {
     public class WaterLevelService
     {
+        private readonly ImgwClient _imgwClient;
+
+        public WaterLevelService(ImgwClient imgwClient)
+        {
+            _imgwClient = imgwClient;
+        }
+
+        public async Task<List<WaterLevelDto>> GetWaterLevelsAsync()
+        {
+            var stations = await _imgwClient.GetStationsAsync();
+
+            List<WaterLevelDto> waterLevels = new List<WaterLevelDto>();
+
+            return waterLevels;
+        }
 
         public string GetWaterLevelStatus(decimal? waterLevel, decimal? warningLevel, decimal? alarmLevel)
         {
