@@ -87,4 +87,130 @@ public sealed class ApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task WaterLevelAnalysisReturnsStatusTrendAndChange()
+    {
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync(
+            "/api/water-level/analysis?previousLevel=100&currentLevel=120&warningLevel=110&alarmLevel=150");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = json.RootElement;
+        Assert.Equal(100, root.GetProperty("previousLevel").GetDecimal());
+        Assert.Equal(120, root.GetProperty("currentLevel").GetDecimal());
+        Assert.Equal("warning", root.GetProperty("status").GetString());
+        Assert.Equal("Rising", root.GetProperty("trend").GetString());
+        Assert.Equal(20, root.GetProperty("change").GetDecimal());
+    }
+
+    [Fact]
+    public async Task WaterLevelReturnsStationsFromImgw()
+    {
+        const string imgwJson = """
+            [
+              {
+                "id_stacji": "150190070",
+                "stacja": "Szabelnia",
+                "rzeka": "-",
+                "wojewodztwo": "śląskie",
+                "lat": "50.2594",
+                "lon": "19.1367",
+                "stan_wody": "29",
+                "stan_ostrzegawczy": "70",
+                "stan_alarmowy": "100",
+                "stan_wody_data_pomiaru": "2026-12-26 12:50:00"
+              },
+              {
+                "id_stacji": "150150060",
+                "stacja": "Przemsza bez danych",
+                "rzeka": "Przemsza",
+                "wojewodztwo": null,
+                "lat": "50.213",
+                "lon": "19.200",
+                "stan_wody": null,
+                "stan_ostrzegawczy": null,
+                "stan_alarmowy": null,
+                "stan_wody_data_pomiaru": null
+              }
+            ]
+            """;
+        var handler = StubHttpMessageHandler.ReturningJson(imgwJson);
+        using var app = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+                services.AddSingleton<IHttpClientFactory>(new FakeHttpClientFactory(handler)));
+        });
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/api/water-level");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("utf-8", response.Content.Headers.ContentType?.CharSet);
+        Assert.Equal(1, handler.CallCount);
+
+        string text = new UTF8Encoding(false, true).GetString(
+            await response.Content.ReadAsByteArrayAsync());
+        using var json = JsonDocument.Parse(text);
+        var stations = json.RootElement.EnumerateArray().ToArray();
+        Assert.Equal(2, stations.Length);
+        string[] propertyNames =
+        [
+            "alarmLevel", "coordinates", "dist", "id", "level", "measuredAt",
+            "name", "province", "river", "status", "warningLevel"
+        ];
+        foreach (var station in stations)
+        {
+            Assert.Equal(propertyNames,
+                station.EnumerateObject().Select(field => field.Name).OrderBy(name => name));
+        }
+
+        var przemsza = stations[0];
+        Assert.Equal("150150060", przemsza.GetProperty("id").GetString());
+        Assert.Equal("unknown", przemsza.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, przemsza.GetProperty("province").ValueKind);
+        Assert.Equal(JsonValueKind.Null, przemsza.GetProperty("level").ValueKind);
+        Assert.Equal(JsonValueKind.Null, przemsza.GetProperty("warningLevel").ValueKind);
+        Assert.Equal(JsonValueKind.Null, przemsza.GetProperty("alarmLevel").ValueKind);
+        Assert.Equal(JsonValueKind.Null, przemsza.GetProperty("measuredAt").ValueKind);
+        Assert.Equal([50.213, 19.2],
+            przemsza.GetProperty("coordinates").EnumerateArray().Select(value => value.GetDouble()));
+        Assert.Equal(2, przemsza.GetProperty("dist").GetInt32());
+
+        var szabelnia = stations[1];
+        Assert.Equal("150190070", szabelnia.GetProperty("id").GetString());
+        Assert.Equal("Brynica", szabelnia.GetProperty("river").GetString());
+        Assert.Equal(29, szabelnia.GetProperty("level").GetInt32());
+        Assert.Equal("safe", szabelnia.GetProperty("status").GetString());
+        Assert.Equal("2026-12-26 12:50:00", szabelnia.GetProperty("measuredAt").GetString());
+        Assert.Equal([50.2594, 19.1367],
+            szabelnia.GetProperty("coordinates").EnumerateArray().Select(value => value.GetDouble()));
+        Assert.Equal(6, szabelnia.GetProperty("dist").GetInt32());
+    }
+
+    [Fact]
+    public async Task WaterLevelReturnsBadGatewayWhenImgwFailsWithoutCache()
+    {
+        var handler = new StubHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+        using var app = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+                services.AddSingleton<IHttpClientFactory>(new FakeHttpClientFactory(handler)));
+        });
+        using var client = app.CreateClient();
+
+        using var response = await client.GetAsync("/api/water-level");
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        string body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("ServiceUnavailable", body);
+        using var json = JsonDocument.Parse(body);
+        Assert.Equal(
+            "Water level data is temporarily unavailable.",
+            json.RootElement.GetProperty("error").GetString());
+    }
 }

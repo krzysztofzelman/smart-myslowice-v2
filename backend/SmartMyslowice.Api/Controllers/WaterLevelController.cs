@@ -9,12 +9,10 @@ namespace SmartMyslowice.Api.Controllers
     public class WaterLevelController : ControllerBase
     {
         private readonly WaterLevelService _waterLevelService;
-        private readonly ImgwClient _imgwClient;
 
-        public WaterLevelController(WaterLevelService waterLevelService, ImgwClient imgwClient)
+        public WaterLevelController(WaterLevelService waterLevelService)
         {
             _waterLevelService = waterLevelService;
-            _imgwClient = imgwClient;
         }
 
         [HttpGet("analysis")]
@@ -36,67 +34,15 @@ namespace SmartMyslowice.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetWaterLevels()
         {
-            var stations = await _imgwClient.GetStationsAsync();
-                 
-            List<WaterLevelDto> waterLevels = new List<WaterLevelDto>();
+            List<WaterLevelDto>? waterLevels = await _waterLevelService.GetWaterLevelsAsync();
 
-            const double myslowiceLatitude = 50.213;
-            const double myslowiceLongitude = 19.166;
-
-            foreach (var station in stations)
+            if (waterLevels == null)
             {
-                double? latitude = _waterLevelService.ParseCoordinate(station.Latitude);
-                double? longitude = _waterLevelService.ParseCoordinate(station.Longitude);
-
-                if (latitude == null || longitude == null)
-                {
-                    continue;
-                }
-
-                if (_waterLevelService.AreCoordinatesValid(latitude.Value, longitude.Value) == false)
-                {
-                    continue;
-                }
-
-                double distanceKm = _waterLevelService.CalculateDistanceKm(
-                    myslowiceLatitude,
-                    myslowiceLongitude,
-                    latitude.Value,
-                    longitude.Value);
-
-                if (_waterLevelService.ShouldIncludeStation(
-                    station.RiverName ?? "",
-                    distanceKm,
-                    station.StationId ?? ""))
-                {                   
-                    int? level = _waterLevelService.ParseWaterLevel(station.WaterLevel);
-                    int? warningLevel = _waterLevelService.ParseWaterLevel(station.WarningLevel);
-                    int? alarmLevel = _waterLevelService.ParseWaterLevel(station.AlarmLevel);
-                    string status = _waterLevelService.GetWaterLevelStatus(
-                        level,
-                        warningLevel,
-                        alarmLevel);
-                    WaterLevelDto waterLevel = new WaterLevelDto
-                    {
-                        Id = station.StationId ?? "",
-                        Name = station.StationName ?? "",
-                        River = _waterLevelService.GetRiverName(
-                            station.StationId ?? "", station.RiverName ?? ""),
-                        Province = station.Province,
-                        Level = level,
-                        WarningLevel = warningLevel,
-                        AlarmLevel = alarmLevel,
-                        MeasuredAt = station.MeasuredAt,
-                        Status = status,
-                        Coordinates = new double[] { latitude.Value, longitude.Value },
-                        Dist = (int)Math.Round(distanceKm)
-                    };
-
-                    waterLevels.Add(waterLevel);
-                }
+                return StatusCode(StatusCodes.Status502BadGateway,
+                    new { error = "Water level data is temporarily unavailable." });
             }
 
-            return Ok(waterLevels.OrderBy(station => station.Dist).ToList());
+            return Ok(waterLevels);
         }
-    } 
-} 
+    }
+}

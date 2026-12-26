@@ -44,12 +44,25 @@ for (const [path, status] of Object.entries({
   'transit-stops': 410,
   'transit-vehicles': 410,
   'aed-other': 404,
-  'water-level': 200,
 })) {
   const response = await request(`${vite}/api/${path}`, status);
   assert.equal(response.headers.get('x-powered-by'), 'Express');
   if (status !== 404) await response.json();
 }
+
+const waterExpressResponse = await request(express + '/api/water-level');
+const waterExpress = await waterExpressResponse.json();
+for (const url of [api + '/api/water-level', vite + '/api/water-level']) {
+  const response = await request(url);
+  assert.equal(response.headers.get('server'), 'Kestrel');
+  const stations = await response.json();
+  assert.ok(Array.isArray(stations));
+  assert.deepEqual(
+    stations.map((station) => station.id).sort(),
+    waterExpress.map((station) => station.id).sort(),
+  );
+}
+await request(vite + '/api/water-level/analysis?previousLevel=100&currentLevel=120&warningLevel=110&alarmLevel=150');
 
 // Exercise POST validation without submitting a query to an external model.
 await request(vite + '/api/ai-assistant', 400, {
