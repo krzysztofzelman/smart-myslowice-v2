@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using SmartMyslowice.Api.DTOs;
+using Microsoft.AspNetCore.Mvc;
 using SmartMyslowice.Api.Services;
 
 namespace SmartMyslowice.Api.Controllers
@@ -32,12 +33,12 @@ namespace SmartMyslowice.Api.Controllers
             return Ok(new { previousLevel, currentLevel, status, trend, change });
         }
 
-        [HttpGet("stations-count")]
-        public async Task<IActionResult> GetStationsCount()
+        [HttpGet]
+        public async Task<IActionResult> GetWaterLevels()
         {
             var stations = await _imgwClient.GetStationsAsync();
-
-            int supportedStations = 0;
+                 
+            List<WaterLevelDto> waterLevels = new List<WaterLevelDto>();
 
             const double myslowiceLatitude = 50.213;
             const double myslowiceLongitude = 19.166;
@@ -67,12 +68,35 @@ namespace SmartMyslowice.Api.Controllers
                     station.RiverName ?? "",
                     distanceKm,
                     station.StationId ?? ""))
-                {
-                    supportedStations++;
+                {                   
+                    int? level = _waterLevelService.ParseWaterLevel(station.WaterLevel);
+                    int? warningLevel = _waterLevelService.ParseWaterLevel(station.WarningLevel);
+                    int? alarmLevel = _waterLevelService.ParseWaterLevel(station.AlarmLevel);
+                    string status = _waterLevelService.GetWaterLevelStatus(
+                        level,
+                        warningLevel,
+                        alarmLevel);
+                    WaterLevelDto waterLevel = new WaterLevelDto
+                    {
+                        Id = station.StationId ?? "",
+                        Name = station.StationName ?? "",
+                        River = _waterLevelService.GetRiverName(
+                            station.StationId ?? "", station.RiverName ?? ""),
+                        Province = station.Province,
+                        Level = level,
+                        WarningLevel = warningLevel,
+                        AlarmLevel = alarmLevel,
+                        MeasuredAt = station.MeasuredAt,
+                        Status = status,
+                        Coordinates = new double[] { latitude.Value, longitude.Value },
+                        Dist = (int)Math.Round(distanceKm)
+                    };
+
+                    waterLevels.Add(waterLevel);
                 }
             }
 
-            return Ok(new { totalStations = stations.Count, supportedStations });
+            return Ok(waterLevels.OrderBy(station => station.Dist).ToList());
         }
     } 
 } 
