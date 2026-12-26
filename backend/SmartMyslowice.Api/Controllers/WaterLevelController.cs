@@ -37,7 +37,17 @@ namespace SmartMyslowice.Api.Controllers
         {
             var stations = await _imgwClient.GetStationsAsync();
 
-            return Ok(new { totalStations = stations.Count });
+            int supportedStations = 0;
+
+            foreach (var station in stations)
+            {
+                if (_waterLevelService.IsSupportedRiver(station.RiverName))
+                {
+                    supportedStations++;
+                }
+            }
+
+            return Ok(new { totalStations = stations.Count, supportedStations });
         }
     } 
 } 
