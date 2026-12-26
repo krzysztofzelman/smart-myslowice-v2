@@ -14,6 +14,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<ImgwClient>();
 builder.Services.AddSingleton<AedService>();
 builder.Services.AddSingleton<WaterLevelService>();
 

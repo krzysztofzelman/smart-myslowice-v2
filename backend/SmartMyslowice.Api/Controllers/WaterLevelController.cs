@@ -8,11 +8,13 @@ namespace SmartMyslowice.Api.Controllers
     public class WaterLevelController : ControllerBase
     {
         private readonly WaterLevelService _waterLevelService;
+        private readonly ImgwClient _imgwClient;
 
-        public WaterLevelController(WaterLevelService waterLevelService)
+        public WaterLevelController(WaterLevelService waterLevelService, ImgwClient imgwClient)
         {
             _waterLevelService = waterLevelService;
-        } 
+            _imgwClient = imgwClient;
+        }
 
         [HttpGet("analysis")]
         public IActionResult GetAnalysis(decimal previousLevel,
@@ -28,6 +30,14 @@ namespace SmartMyslowice.Api.Controllers
                 previousLevel, currentLevel);
 
             return Ok(new { previousLevel, currentLevel, status, trend, change });
-        } 
+        }
+
+        [HttpGet("stations-count")]
+        public async Task<IActionResult> GetStationsCount()
+        {
+            var stations = await _imgwClient.GetStationsAsync();
+
+            return Ok(new { totalStations = stations.Count });
+        }
     } 
 } 
