@@ -39,9 +39,34 @@ namespace SmartMyslowice.Api.Controllers
 
             int supportedStations = 0;
 
+            const double myslowiceLatitude = 50.213;
+            const double myslowiceLongitude = 19.166;
+
             foreach (var station in stations)
             {
-                if (_waterLevelService.IsSupportedRiver(station.RiverName))
+                double? latitude = _waterLevelService.ParseCoordinate(station.Latitude);
+                double? longitude = _waterLevelService.ParseCoordinate(station.Longitude);
+
+                if (latitude == null || longitude == null)
+                {
+                    continue;
+                }
+
+                if (_waterLevelService.AreCoordinatesValid(latitude.Value, longitude.Value) == false)
+                {
+                    continue;
+                }
+
+                double distanceKm = _waterLevelService.CalculateDistanceKm(
+                    myslowiceLatitude,
+                    myslowiceLongitude,
+                    latitude.Value,
+                    longitude.Value);
+
+                if (_waterLevelService.ShouldIncludeStation(
+                    station.RiverName ?? "",
+                    distanceKm,
+                    station.StationId ?? ""))
                 {
                     supportedStations++;
                 }
