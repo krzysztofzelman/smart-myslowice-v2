@@ -105,6 +105,29 @@
   flex-shrink: 0;
 }
 
+.cardHeadStack {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.cardHeadStack .titleGroup {
+  flex: 1 1 210px;
+}
+
+.cardHeadStack .titleGroup > div {
+  min-width: 0;
+}
+
+.cardHeadStack .cardTitle {
+  overflow-wrap: anywhere;
+}
+
+.cardHeadStack .badges {
+  flex: 0 1 auto;
+  max-width: 100%;
+  justify-content: flex-start;
+}
+
 .metaList {
   display: flex;
   flex-direction: column;

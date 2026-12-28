@@ -117,7 +117,7 @@ export default function ToiletsPage() {
             const is247 = toilet.access.includes('24/7');
             return (
               <article key={toilet.id} className={directory.card}>
-                <div className={directory.cardHead}>
+                <div className={`${directory.cardHead} ${directory.cardHeadStack}`}>
                   <div className={directory.titleGroup}>
                     <span className={`${directory.iconTile} ${is247 ? directory.iconSuccess : ''}`} aria-hidden="true">
                       <Toilet size={19} strokeWidth={1.9} />
@@ -131,10 +131,10 @@ export default function ToiletsPage() {
                     {is247 && <Badge variant="green">{t.toiletsPage.filter247}</Badge>}
                     <Badge variant={toilet.paid === null ? 'muted' : toilet.paid ? 'amber' : 'green'}>
                       {toilet.paid === null
-                      ? t.toiletsPage.unknownFee
-                      : toilet.paid
-                      ? t.toiletsPage.paid
-                      : t.toiletsPage.free}
+                        ? t.toiletsPage.unknownFee
+                        : toilet.paid
+                          ? t.toiletsPage.paid
+                          : t.toiletsPage.free}
                     </Badge>
                   </div>
                 </div>
