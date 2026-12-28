@@ -23,6 +23,7 @@ builder.Services.AddSingleton<GiosClient>();
 builder.Services.AddSingleton<AirlyClient>();
 builder.Services.AddSingleton<AirQualityService>();
 builder.Services.AddSingleton<AirHistoryService>();
+builder.Services.AddSingleton<EcoService>();
 
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Dashboard:Enabled"))
 {
