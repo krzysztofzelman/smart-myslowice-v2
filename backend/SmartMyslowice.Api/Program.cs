@@ -24,6 +24,7 @@ builder.Services.AddSingleton<AirlyClient>();
 builder.Services.AddSingleton<AirQualityService>();
 builder.Services.AddSingleton<AirHistoryService>();
 builder.Services.AddSingleton<EcoService>();
+builder.Services.AddSingleton<ToiletService>();
 
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Dashboard:Enabled"))
 {
