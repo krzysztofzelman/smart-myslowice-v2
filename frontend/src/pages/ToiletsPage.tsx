@@ -37,8 +37,8 @@ export default function ToiletsPage() {
     return {
       all: list.length,
       '247': list.filter((item) => item.access.includes('24/7')).length,
-      free: list.filter((item) => !item.paid).length,
-      paid: list.filter((item) => item.paid).length,
+      free: list.filter((item) => item.paid === false).length,
+      paid: list.filter((item) => item.paid === true).length,
     };
   }, [toilets]);
 
@@ -46,8 +46,8 @@ export default function ToiletsPage() {
     const term = normalize(query.trim());
     return (toilets ?? []).filter((toilet) => {
       if (filter === '247' && !toilet.access.includes('24/7')) return false;
-      if (filter === 'free' && toilet.paid) return false;
-      if (filter === 'paid' && !toilet.paid) return false;
+      if (filter === 'free' && toilet.paid !== false) return false;
+      if (filter === 'paid' && toilet.paid !== true) return false;
       if (!term) return true;
       return normalize(`${toilet.name} ${toilet.address} ${toilet.access}`).includes(term);
     });
@@ -129,8 +129,12 @@ export default function ToiletsPage() {
                   </div>
                   <div className={directory.badges}>
                     {is247 && <Badge variant="green">{t.toiletsPage.filter247}</Badge>}
-                    <Badge variant={toilet.paid ? 'amber' : 'green'}>
-                      {toilet.paid ? t.toiletsPage.paid : t.toiletsPage.free}
+                    <Badge variant={toilet.paid === null ? 'muted' : toilet.paid ? 'amber' : 'green'}>
+                      {toilet.paid === null
+                      ? t.toiletsPage.unknownFee
+                      : toilet.paid
+                      ? t.toiletsPage.paid
+                      : t.toiletsPage.free}
                     </Badge>
                   </div>
                 </div>

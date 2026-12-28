@@ -50,7 +50,7 @@ export interface ToiletLocation {
   name: string;
   address: string;
   access: string;
-  paid: boolean;
+  paid: boolean | null;
 }
 
 export interface EcoPoint {
