@@ -253,17 +253,17 @@ namespace SmartMyslowice.Api.Services
         }
         public bool IsValidLatitude(double latitude)
         {
-            return latitude >= -90 && latitude <=90;
+            return latitude >= -90 && latitude <= 90;
         }
 
-        public bool IsValidLongitude (double longitude)
+        public bool IsValidLongitude(double longitude)
         {
             return longitude >= -180 && longitude <= 180;
         }
 
         public bool AreCoordinatesValid(double latitude, double longitude)
         {
-            return IsValidLatitude (latitude) && IsValidLongitude(longitude);
+            return IsValidLatitude(latitude) && IsValidLongitude(longitude);
         }
 
         public double ConvertDegreesToRadians(double degrees)
@@ -275,6 +275,6 @@ namespace SmartMyslowice.Api.Services
         {
             return GeoDistance.CalculateDistanceKm(latitude1, longitude1, latitude2, longitude2);
         }
-
+                
     }
 }
