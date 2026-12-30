@@ -3,15 +3,16 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite)](https://vitejs.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)](https://www.typescriptlang.org)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com)
 [![Express](https://img.shields.io/badge/Express-5-000?logo=express)](https://expressjs.com)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet)](https://leafletjs.com)
-[![Testy](https://img.shields.io/badge/Testy-43_passing-22d3a5)](#testy)
-[![Audit](https://img.shields.io/badge/Audit-0_vulnerabilities-22d3a5)](#bezpieczeństwo)
 [![Licencja](https://img.shields.io/badge/Licencja-MIT-green)](LICENSE)
 
 **Smart Mysłowice** to nowoczesny, responsywny dashboard agregujący dane miejskie dla Mysłowic w czasie rzeczywistym — jakość powietrza, pogodę, stan wód, defibrylatory AED, toalety publiczne i punkty selektywnej zbiórki odpadów. Aplikacja dostępna jest w języku **polskim i angielskim**.
 
 🌐 **[smart-myslowice.pl](https://smart-myslowice.pl)**
+
+**Status projektu:** rozwijany projekt edukacyjny. Trwa etapowa migracja backendu z Express do ASP.NET Core Web API (.NET 10); oba backendy nadal działają równolegle. Zmiany lokalne nie oznaczają automatycznie wdrożenia na produkcję.
 
 ---
 
@@ -36,7 +37,7 @@
 - 📐 **Responsywność** — desktop (mapa + lista obok siebie), mobile (stack).
 - 🧭 **Geolokalizacja** — znajdź najbliższy AED / stację wodowskazową (wzór haversine).
 - 🔒 **Bezpieczeństwo** — Helmet (CSP, X-Frame-Options), rate limiting (60/min API, 200/min ogólny).
-- 🧪 **43 testy** — hooki, komponenty, strony, API.
+- 🧪 **Testy automatyczne** — Vitest dla frontendu oraz xUnit dla API .NET.
 
 ---
 
@@ -99,7 +100,13 @@ W Windows, gdy ścieżka zawiera znak `#`, skrypt `vite-root.mjs` tworzy w katal
 | http://127.0.0.1:5274 | Kestrel, `GET /api/aed`, [health](http://127.0.0.1:5274/health) i [OpenAPI w Development](http://127.0.0.1:5274/openapi/v1.json) |
 | http://localhost:3001 | Express z dynamicznym ładowaniem `frontend/api/*.js` |
 
-React wysyła żądania względne. Pierwsza reguła w `vite.config.js` przekazuje dokładną ścieżkę `/api/aed`, także z końcowym ukośnikiem i parametrami, do .NET. Pozostałe żądania `/api/*` trafiają do Express. Trasa Reacta `/aed` służy do wyświetlenia strony.
+React wysyła żądania względne. Vite przekazuje wybrane trasy do .NET, a pozostałe żądania `/api/*` do Express. Trasa Reacta `/aed` służy do wyświetlenia strony.
+
+| Moduły | Status migracji lokalnej |
+|---|---|
+| `aed`, `water-level`, `air`, `air-history`, `eco`, `toilets` | Reguły proxy kierują żądania do ASP.NET Core |
+| `weather` | Rozpoczęta implementacja DTO, modeli i metod konwersji; trasa pozostaje w Express |
+| `ai-assistant`, pozostałe trasy | Express; transport pozostaje wyłączony |
 
 Kontroler pobiera przez DI singleton `AedService` z 14 lokalizacjami. DTO zachowuje kontrakt `AedLocation` z `frontend/src/types/api.ts`. API używa wbudowanego logowania i ProblemDetails. Nie wymaga bazy. `/health` sprawdza sam proces API.
 
@@ -107,12 +114,7 @@ Tylko w Development profil Dashboard włącza `DashboardService`. Jeden proces N
 
 **Zakres migracji** obejmuje ruch z Vite. Produkcyjny `frontend/server.js` i wewnętrzne wywołania asystenta nadal używają JS, w tym `api/aed.js`. Przy aktualizacji AED utrzymuj zgodność obu zbiorów do czasu przełączenia tych odbiorców.
 
-Kolejne etapy proponujemy realizować po jednej trasie.
-
-1. Przenieś dane statyczne `toilets`, potem `eco`.
-2. Dodaj `water-level` z testami czasu życia cache i niedostępności IMGW.
-3. Przenieś `weather`, następnie `air` i `air-history`, uwzględniając klucze, limity i dane zastępcze.
-4. Przenieś `ai-assistant` po ustabilizowaniu zależnych tras. Dla wyłączonych tras transportu zachowaj 410 do decyzji o ich przyszłości.
+Kolejne etapy: dokończenie migracji pogody, weryfikacja konfiguracji kluczy API oraz testów migracji, następnie decyzja o przeniesieniu asystenta i tras transportowych.
 
 Przed każdą zmianą zapisz kontrakt JS i przypadki błędów. Dodaj kontroler i testy xUnit, porównaj odpowiedzi i dopiero wtedy umieść precyzyjną regułę przed ogólnym proxy. Zaktualizuj `check-api.mjs` i sprawdź stronę w React. Regułę można wycofać, dopóki obsługa w Express pozostaje dostępna.
 
@@ -258,7 +260,7 @@ smart-myslowice/
 | `/api/weather` | GET | OpenWeatherMap | Opcjonalny | — | Aktualna pogoda dla Mysłowic |
 | `/api/water-level` | GET | IMGW | Nie | 15 min | Stacje hydrologiczne w promieniu 50 km |
 | `/api/aed` | GET | Statyczne | Nie | — | 14 defibrylatorów AED |
-| `/api/toilets` | GET | Statyczne | Nie | — | 8 toalet publicznych |
+| `/api/toilets` | GET | Statyczne | Nie | — | Toalety publiczne z informacją o dostępności i opłatach |
 | `/api/eco` | GET | Statyczne | Nie | — | Punkty selektywnej zbiórki |
 | `/api/ai-assistant` | POST | Rules + LLM | Opcjonalny | IP rate 10/min | Asystent AI w języku naturalnym |
 | `/api/transit-stops` | GET | GTFS | Nie | 24h | ⛔ **Wyłączone** (HTTP 410) |
@@ -279,9 +281,9 @@ npm --prefix frontend test -- --run
 npm --prefix frontend run check:api
 ```
 
-xUnit sprawdza kontrakt i UTF-8 AED, health, dostępność OpenAPI i ProblemDetails. Skrypt `check:api` sprawdza, czy `/@vite/client`, `/@vite/env` i `/src/main.tsx` zwracają JavaScript. Porównuje też bajty odpowiedzi AED z Node, .NET i Vite oraz sprawdza pozostałe trasy. Wymaga dostępu do IMGW dla pierwszego odczytu stanu wód. Przy niestandardowym porcie Express ustaw też `API_DEV_PORT` w środowisku skryptu.
+xUnit obejmuje m.in. kontrakt AED, health, OpenAPI, ProblemDetails, logikę jakości powietrza, historię jakości powietrza i poziomy wód. Skrypt `check:api` sprawdza, czy `/@vite/client`, `/@vite/env` i `/src/main.tsx` zwracają JavaScript. Porównuje też bajty odpowiedzi AED z Node, .NET i Vite oraz sprawdza pozostałe trasy. Wymaga dostępu do IMGW dla pierwszego odczytu stanu wód. Przy niestandardowym porcie Express ustaw też `API_DEV_PORT` w środowisku skryptu.
 
-Vitest obejmuje 43 testy w 8 plikach.
+Poniżej opis zestawów testów Vitest. Aktualny wynik należy zweryfikować poleceniami powyżej.
 
 | Plik | Testy | Zakres |
 |---|---|---|
@@ -301,7 +303,7 @@ Vitest obejmuje 43 testy w 8 plikach.
 - **Helmet** — nagłówki CSP, X-Frame-Options, X-Content-Type-Options
 - **Rate limiting** — 60 żądań/min na API, 200/min ogólnie
 - **Express** — limit JSON body 10 KB
-- **npm audit** — 0 podatności
+- **npm audit** — uruchom, aby sprawdzić aktualny stan zależności.
 - **.env** — chroniony przez `.gitignore`, `chmod 600` na serwerze
 - **SSL** — Let's Encrypt, automatyczne odnowienie
 
