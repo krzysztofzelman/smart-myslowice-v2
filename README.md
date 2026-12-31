@@ -1,144 +1,146 @@
-# Smart Mysłowice — Dashboard miejski
+# Smart Mysłowice — City Dashboard
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite)](https://vitejs.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)](https://www.typescriptlang.org)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com)
 [![Express](https://img.shields.io/badge/Express-5-000?logo=express)](https://expressjs.com)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet)](https://leafletjs.com)
-[![Testy](https://img.shields.io/badge/Testy-43_passing-22d3a5)](#testy)
-[![Audit](https://img.shields.io/badge/Audit-0_vulnerabilities-22d3a5)](#bezpieczeństwo)
-[![Licencja](https://img.shields.io/badge/Licencja-MIT-green)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-**Smart Mysłowice** to nowoczesny, responsywny dashboard agregujący dane miejskie dla Mysłowic w czasie rzeczywistym — jakość powietrza, pogodę, stan wód, defibrylatory AED, toalety publiczne i punkty selektywnej zbiórki odpadów. Aplikacja dostępna jest w języku **polskim i angielskim**.
+**Smart Mysłowice** is a responsive dashboard aggregating real-time municipal data for Mysłowice, Poland: air quality, weather, water levels, AED locations, public toilets and waste collection points. The application is available in **Polish and English**.
 
 🌐 **[smart-myslowice.pl](https://smart-myslowice.pl)**
 
+**Project status:** an ongoing learning project. The backend is being migrated incrementally from Express to ASP.NET Core Web API (.NET 10); both backends still run in parallel. Local changes are not automatically deployed to production.
+
 ---
 
-## Funkcje
+## Features
 
-| Moduł | Opis | Źródło danych |
+| Module | Description | Data source |
 |---|---|---|
-| 🌫️ **Jakość powietrza** | Stacje GIOŚ i Airly z PM2.5, PM10, indeksem CAQI oraz 24-godzinną historią (wykres Chart.js) | [GIOŚ](https://powietrze.gios.gov.pl) + [Airly](https://airly.org) |
-| 🌤️ **Pogoda** | Temperatura, wilgotność, wiatr, odczucie termiczne, ciśnienie, UV, wschód/zachód słońca — z automatycznym motywem dnia/zmierzchu/nocy | [OpenWeatherMap](https://openweathermap.org) |
-| 💧 **Stan wód** | Mapa Leaflet + lista stacji IMGW z klasyfikacją (bezpieczny / ostrzegawczy / alarmowy), geolokalizacją najbliższej stacji | [IMGW](https://danepubliczne.imgw.pl) |
-| 📍 **Defibrylatory AED** | Mapa + lista 14 urządzeń z lokalizacją, godzinami dostępności, geolokalizacją najbliższego i przyciskiem 112 | Dane statyczne |
-| 🚻 **Toalety publiczne** | Lista toalet miejskich z informacją o opłatach i dostępie | Dane statyczne |
-| ♻️ **Eko-punkty** | PSZOK, zbiórka leków, elektrośmieci, baterii, tekstyliów — posegregowane według kategorii | Dane statyczne |
-| 🤖 **Asystent AI** | Czat w prawym dolnym rogu. Rozumie pytania w języku naturalnym o wszystkie moduły. Działa offline (rules-based) lub z LLM (OpenAI/Anthropic/Ollama) | Silnik reguł + opcjonalny LLM |
+| Air quality | GIOŚ and Airly stations with PM2.5, PM10, CAQI index and 24-hour history charts (Chart.js) | [GIOŚ](https://powietrze.gios.gov.pl) + [Airly](https://airly.org) |
+| Weather | Temperature, humidity, wind, apparent temperature, pressure, UV, sunrise and sunset, with automatic day/dusk/night theme | [OpenWeatherMap](https://openweathermap.org) |
+| Water levels | Leaflet map and IMGW station list with safe/warning/alarm classification and nearest-station geolocation | [IMGW](https://danepubliczne.imgw.pl) |
+| AED locations | Map and list of 14 defibrillators with locations, availability hours, nearest-device geolocation and a 112 emergency call button | Static data |
+| Public toilets | Municipal toilets with information about fees and access | Static data |
+| Recycling points | Municipal waste collection, medicines, electronic waste, batteries and textiles, grouped by category | Static data |
+| AI assistant | Chat widget that understands natural-language questions about modules; works offline using rules or with an LLM (OpenAI/Anthropic/Ollama) | Rules engine + optional LLM |
 
-### Cechy przekrojowe
+### Cross-cutting features
 
-- 🌓 **Automatyczny motyw** (light → dusk → dark) na podstawie rzeczywistego wschodu/zachodu słońca. Ręczne przełączanie dostępne.
-- 🌐 **Dwujęzyczność** — pełne tłumaczenie PL/EN. Wykrywanie z przeglądarki, zapis w `localStorage`. Dynamiczne meta tagi SEO.
-- 🗺️ **Mapy Leaflet** z warstwą CartoDB (dostosowują się do motywu) i granicą miasta z Nominatim.
-- 📱 **PWA** — instalowalna, service worker (stale-while-revalidate), offline dla odwiedzonych zasobów.
-- 📐 **Responsywność** — desktop (mapa + lista obok siebie), mobile (stack).
-- 🧭 **Geolokalizacja** — znajdź najbliższy AED / stację wodowskazową (wzór haversine).
-- 🔒 **Bezpieczeństwo** — Helmet (CSP, X-Frame-Options), rate limiting (60/min API, 200/min ogólny).
-- 🧪 **43 testy** — hooki, komponenty, strony, API.
+- Automatic light, dusk and dark themes based on sunrise and sunset, with manual switching available.
+- Polish and English translations, browser language detection, preferences stored in `localStorage`, and dynamic SEO metadata.
+- Leaflet maps with theme-adapted CartoDB layers and city boundaries from Nominatim.
+- Installable PWA with a service worker using stale-while-revalidate and offline access to previously visited resources.
+- Responsive desktop map/list layout and stacked mobile layout.
+- Geolocation to find the nearest AED or water-level station using the Haversine formula.
+- Helmet CSP and X-Frame-Options headers; rate limiting (60/min for the API, 200/min overall).
+- Automated tests: Vitest for the frontend and xUnit for the .NET API.
 
 ---
 
-## Stack technologiczny
+## Technology stack
 
-| Warstwa | Technologia | Wersja |
+| Layer | Technology | Version |
 |---|---|---|
 | UI | [React](https://react.dev) | ^19.0.0 |
 | Bundler | [Vite](https://vitejs.dev) | ^6.3.0 |
-| Język | [TypeScript](https://www.typescriptlang.org) | ^6.0.3 |
+| Language | [TypeScript](https://www.typescriptlang.org) | ^6.0.3 |
 | Routing | [React Router](https://reactrouter.com) | ^7.15.0 |
-| Mapy | [Leaflet](https://leafletjs.com) + [react-leaflet](https://react-leaflet.js.org) | ^1.9.4 / ^5.0.0 |
-| Wykresy | [Chart.js](https://www.chartjs.org) + [react-chartjs-2](https://react-chartjs-2.js.org) | ^4.5.1 / ^5.3.1 |
-| API lokalne | ASP.NET Core Web API, C# 14, xUnit | .NET 10 LTS |
+| Maps | [Leaflet](https://leafletjs.com) + [react-leaflet](https://react-leaflet.js.org) | ^1.9.4 / ^5.0.0 |
+| Charts | [Chart.js](https://www.chartjs.org) + [react-chartjs-2](https://react-chartjs-2.js.org) | ^4.5.1 / ^5.3.1 |
+| Local API | ASP.NET Core Web API, C# 14, xUnit | .NET 10 LTS |
 | Express | [Express](https://expressjs.com) | ^5.2.1 |
-| Bezpieczeństwo | [Helmet](https://helmetjs.github.io) + [express-rate-limit](https://express-rate-limit.mintlify.app) | ^8.2.0 / ^8.5.2 |
-| Testy | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com) | ^4.1.5 / ^16.3.2 |
+| Security | [Helmet](https://helmetjs.github.io) + [express-rate-limit](https://express-rate-limit.mintlify.app) | ^8.2.0 / ^8.5.2 |
+| Tests | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com) | ^4.1.5 / ^16.3.2 |
 | Linter | [ESLint](https://eslint.org) (flat config) + [typescript-eslint](https://typescript-eslint.io) | ^10.3.0 / ^8.59.2 |
 | Formatter | [Prettier](https://prettier.io) | ^3.8.3 |
 | Git hooks | [Husky](https://typicode.github.io/husky) + [lint-staged](https://github.com/lint-staged/lint-staged) | ^9.1.7 / ^17.0.4 |
-| Monitoring błędów | [Sentry](https://sentry.io) (opcjonalnie) | ^10.52.0 |
-| Proces manager | [PM2](https://pm2.keymetrics.io) | ^5.x |
+| Error monitoring | [Sentry](https://sentry.io) (optional) | ^10.52.0 |
+| Process manager | [PM2](https://pm2.keymetrics.io) | ^5.x |
 | Reverse proxy | [Nginx](https://nginx.org) + Certbot (SSL) | Ubuntu 22.04 |
-| Stylowanie | CSS Modules + CSS Custom Properties | — |
+| Styling | CSS Modules + CSS custom properties | — |
 
 ---
 
-## Uruchomienie lokalne
+## Local setup
 
-Wymagane są SDK .NET 10, Node.js (zalecany 24 lub 26) i npm. Plik `global.json` wybiera zainstalowane SDK 10.0 nawet przy obecności .NET 11. Pierwsze przywrócenie pakietów wymaga dostępu do NuGet i rejestru npm.
+Requirements: .NET 10 SDK, Node.js (24 or 26 recommended) and npm. The `global.json` file selects an installed 10.0 SDK even when .NET 11 is also present. The first package restore requires access to NuGet and the npm registry.
 
 ### Visual Studio Community 2026
 
-1. Zainstaluj pakiet roboczy **ASP.NET i tworzenie aplikacji internetowych**. Upewnij się, że `node` i `npm` są w PATH widocznym dla IDE.
-2. Otwórz **SmartMyslowice.slnx** z katalogu głównego. Wybierz **Debug**, projekt startowy **SmartMyslowice.Api** i profil **Dashboard**.
-3. Naciśnij **F5**. Kompilacja Debug wykona `npm ci`, jeśli brakuje lokalnego pakietu Vite. Profil uruchamia API, Express i Vite. Po starcie serwerów Vite otwiera [dashboard](http://localhost:5173/). Dlatego opcja `launchBrowser` w Visual Studio jest wyłączona.
-4. Ustaw punkt przerwania na `return service.GetAll();` w `Controllers/AedController.cs` i otwórz [zakładkę AED](http://localhost:5173/aed). Wznów przez **F5**. **Shift+F5** kończy debugowanie. Karta w zewnętrznej przeglądarce może pozostać otwarta.
+1. Install the **ASP.NET and web development** workload. Make sure `node` and `npm` are on the PATH visible to the IDE.
+2. Open **SmartMyslowice.slnx** from the repository root. Select **Debug**, the **SmartMyslowice.Api** startup project and the **Dashboard** launch profile.
+3. Press **F5**. The Debug build runs `npm ci` if the local Vite package is missing. This profile starts the API, Express and Vite. After the servers start, Vite opens the [dashboard](http://localhost:5173/). That is why `launchBrowser` is disabled in Visual Studio.
+4. Set a breakpoint at `return service.GetAll();` in `Controllers/AedController.cs` and open the [AED page](http://localhost:5173/aed). Resume with **F5**. **Shift+F5** stops debugging. The external browser tab may remain open.
 
-Profil **Api** uruchamia samą aplikację .NET. Nie uruchamiaj drugiego zestawu serwerów na tych samych portach. Vite ma włączony `strictPort`. W przypadku konfliktu zwolnij zajęty port i uruchom profil ponownie.
+The **Api** profile starts only the .NET application. Do not start a second set of servers on the same ports. Vite uses `strictPort`. If a port is occupied, release it and restart the profile.
 
-### Tryb terminalowy
+### Terminal mode
 
-Polecenia wykonuj w katalogu głównym. Wybierz jeden sposób startu.
+Run commands from the repository root. Choose one startup method.
 
 ```bash
 dotnet run --project backend/SmartMyslowice.Api --launch-profile Dashboard
-# Równoważny skrót
+# Equivalent shortcut
 npm --prefix frontend run dev:all
 ```
 
-Osobno można używać `npm --prefix frontend run dev` (Vite), `npm --prefix frontend run dev:api` (Express) i `dotnet run --project backend/SmartMyslowice.Api --launch-profile Api`. Po zmianach pliku blokady odtwórz zależności poleceniem `npm --prefix frontend ci`.
+You can also run the processes separately: `npm --prefix frontend run dev` (Vite), `npm --prefix frontend run dev:api` (Express) and `dotnet run --project backend/SmartMyslowice.Api --launch-profile Api`. After lockfile changes, reinstall the dependencies using `npm --prefix frontend ci`.
 
-W Windows, gdy ścieżka zawiera znak `#`, skrypt `vite-root.mjs` tworzy w katalogu tymczasowym użytkownika dowiązanie katalogowe (junction) do `frontend`. Profil Dashboard i skrypty npm uruchamiają Vite przez `run-vite.mjs` z opcją Node `--preserve-symlinks`. Dzięki temu także pliki klienta Vite w `node_modules` są ładowane przez dowiązanie. Samo ustawienie `resolve.preserveSymlinks` w konfiguracji Vite nie wpływa na sposób, w jaki Node importuje pakiet `vite`.
+On Windows, if the path contains `#`, the `vite-root.mjs` script creates a directory junction to `frontend` in the user's temporary directory. The Dashboard profile and npm scripts run Vite through `run-vite.mjs` with Node's `--preserve-symlinks` flag. This also loads Vite client files in `node_modules` through the junction. Setting `resolve.preserveSymlinks` in Vite alone does not affect how Node imports the Vite package.
 
-## Architektura i migracja API
+## Architecture and API migration
 
-| Adres lokalny | Rola |
+| Local URL | Role |
 |---|---|
-| http://localhost:5173 | React + TypeScript z HMR i proxy Vite |
-| http://127.0.0.1:5274 | Kestrel, `GET /api/aed`, [health](http://127.0.0.1:5274/health) i [OpenAPI w Development](http://127.0.0.1:5274/openapi/v1.json) |
-| http://localhost:3001 | Express z dynamicznym ładowaniem `frontend/api/*.js` |
+| http://localhost:5173 | React + TypeScript with HMR and Vite proxy |
+| http://127.0.0.1:5274 | Kestrel, `GET /api/aed`, [health](http://127.0.0.1:5274/health) and [OpenAPI in Development](http://127.0.0.1:5274/openapi/v1.json) |
+| http://localhost:3001 | Express, dynamically loading `frontend/api/*.js` |
 
-React wysyła żądania względne. Pierwsza reguła w `vite.config.js` przekazuje dokładną ścieżkę `/api/aed`, także z końcowym ukośnikiem i parametrami, do .NET. Pozostałe żądania `/api/*` trafiają do Express. Trasa Reacta `/aed` służy do wyświetlenia strony.
+React sends relative requests. Vite proxies selected routes to .NET and the remaining `/api/*` requests to Express. The React route `/aed` displays the AED page.
 
-Kontroler pobiera przez DI singleton `AedService` z 14 lokalizacjami. DTO zachowuje kontrakt `AedLocation` z `frontend/src/types/api.ts`. API używa wbudowanego logowania i ProblemDetails. Nie wymaga bazy. `/health` sprawdza sam proces API.
+| Modules | Local migration status |
+|---|---|
+| `aed`, `water-level`, `air`, `air-history`, `eco`, `toilets` | Proxy rules direct requests to ASP.NET Core |
+| `weather` | DTOs, models and conversion methods are being implemented; the route remains in Express |
+| `ai-assistant`, remaining routes | Express; public transport routes remain disabled |
 
-Tylko w Development profil Dashboard włącza `DashboardService`. Jeden proces Node obsługuje Express i Vite. Po uruchomieniu obu wysyła sygnał gotowości do .NET. Zdarzenie `ApplicationStarted` zezwala na otwarcie przeglądarki. Zamknięcie potoku wejściowego po zakończeniu procesu API zatrzymuje Node, także przy przerwaniu debugowania.
+The AED controller obtains a singleton `AedService` with 14 locations via dependency injection. The DTO preserves the `AedLocation` contract from `frontend/src/types/api.ts`. The API uses built-in logging and ProblemDetails, and does not require a database. `/health` checks the API process itself.
 
-**Zakres migracji** obejmuje ruch z Vite. Produkcyjny `frontend/server.js` i wewnętrzne wywołania asystenta nadal używają JS, w tym `api/aed.js`. Przy aktualizacji AED utrzymuj zgodność obu zbiorów do czasu przełączenia tych odbiorców.
+Only in Development does the Dashboard profile enable `DashboardService`. One Node process runs Express and Vite. Once both are running, it sends a readiness signal to .NET. The `ApplicationStarted` event allows the browser to open. Closing the input pipe after the API process exits stops Node, including when debugging is interrupted.
 
-Kolejne etapy proponujemy realizować po jednej trasie.
+**Migration scope:** Vite traffic. Production `frontend/server.js` and internal AI assistant calls still use JavaScript, including `api/aed.js`. Keep both AED datasets consistent until those consumers are switched over.
 
-1. Przenieś dane statyczne `toilets`, potem `eco`.
-2. Dodaj `water-level` z testami czasu życia cache i niedostępności IMGW.
-3. Przenieś `weather`, następnie `air` i `air-history`, uwzględniając klucze, limity i dane zastępcze.
-4. Przenieś `ai-assistant` po ustabilizowaniu zależnych tras. Dla wyłączonych tras transportu zachowaj 410 do decyzji o ich przyszłości.
+Next steps: complete the weather migration, verify API-key configuration and migration tests, and then decide whether to migrate the assistant and transport routes.
 
-Przed każdą zmianą zapisz kontrakt JS i przypadki błędów. Dodaj kontroler i testy xUnit, porównaj odpowiedzi i dopiero wtedy umieść precyzyjną regułę przed ogólnym proxy. Zaktualizuj `check-api.mjs` i sprawdź stronę w React. Regułę można wycofać, dopóki obsługa w Express pozostaje dostępna.
+Before each migration, record the JavaScript contract and failure cases. Add the controller and xUnit tests, compare responses, and only then place a precise proxy rule before the catch-all rule. Update `check-api.mjs` and check the React page. The proxy rule can be rolled back while the Express handler remains available.
 
-## Zmienne środowiskowe
+## Environment variables
 
-Klucze są opcjonalne. W trybie lokalnym skopiuj `frontend/.env.example` do `frontend/.env.local`, jeżeli potrzebujesz integracji. Nie nadpisuj istniejącego pliku. Zmienne `VITE_*` są publiczne w przeglądarce. Express produkcyjny używa `frontend/.env`.
+API keys are optional. For local development, copy `frontend/.env.example` to `frontend/.env.local` if integrations are needed. Do not overwrite an existing file. `VITE_*` variables are public in the browser. Production Express uses `frontend/.env`.
 
-.NET odczytuje `appsettings.json`, w Development również User Secrets projektu API, a następnie zmienne środowiskowe. W Visual Studio wybierz **Zarządzaj wpisami tajnymi użytkownika** w projekcie API. Do obsługi AED nie potrzeba sekretów. W repozytorium przechowuj tylko ustawienia jawne.
+.NET reads `appsettings.json`, the API project's User Secrets in Development, and then environment variables. In Visual Studio, select **Manage User Secrets** on the API project. AED does not require secrets. Keep only public configuration in the repository.
 
-| Zmienna | Wymagany | Źródło | Opis |
+| Variable | Required | Source | Description |
 |---|---|---|---|
-| `OWM_API_KEY` | ❌ (mock) | [OpenWeatherMap](https://openweathermap.org/api) | Aktualna pogoda |
-| `AIRLY_API_KEY` | ❌ (mock) | [Airly](https://developer.airly.org) | Jakość powietrza |
-| `VITE_SENTRY_DSN` | ❌ | [Sentry](https://sentry.io) | Monitoring błędów |
-| `AI_API_KEY` | ❌ (rules) | OpenAI / Anthropic | Asystent AI (LLM) |
-| `AI_MODEL` | ❌ | — | Np. `gpt-4`, `claude-3-haiku` |
-| `AI_API_URL` | ❌ | — | Endpoint LLM |
-| `API_DEV_PORT` | Nie | lokalnie | Port Express w Development (domyślnie 3001) |
-| `PORT` | ❌ | — | Port Express (domyślnie 3001) |
+| `OWM_API_KEY` | No (mock) | [OpenWeatherMap](https://openweathermap.org/api) | Current weather |
+| `AIRLY_API_KEY` | No (mock) | [Airly](https://developer.airly.org) | Air quality |
+| `VITE_SENTRY_DSN` | No | [Sentry](https://sentry.io) | Error monitoring |
+| `AI_API_KEY` | No (rules) | OpenAI / Anthropic | AI assistant (LLM) |
+| `AI_MODEL` | No | — | For example, `gpt-4`, `claude-3-haiku` |
+| `AI_API_URL` | No | — | LLM endpoint |
+| `API_DEV_PORT` | No | Local | Express port in Development (default 3001) |
+| `PORT` | No | — | Express port (default 3001) |
 
 ---
 
 ## Deployment (VPS Ubuntu 22.04)
 
 ```bash
-# Na serwerze
+# On the server
 cd /var/www/smart-myslowice/frontend
 git pull
 npm install
@@ -146,18 +148,18 @@ npm run build
 pm2 restart smart-myslowice
 ```
 
-Szczegółowa instrukcja: **[frontend/DEPLOY.md](frontend/DEPLOY.md)**
+Detailed instructions: **[frontend/DEPLOY.md](frontend/DEPLOY.md)**
 
-| Element | Szczegóły |
+| Component | Details |
 |---|---|
-| Proces manager | PM2 (fork, 1 instancja, max 512 MB) |
-| Reverse proxy | Nginx (port 80/443 → 3001) |
+| Process manager | PM2 (fork mode, 1 instance, max 512 MB) |
+| Reverse proxy | Nginx (ports 80/443 → 3001) |
 | SSL | Let's Encrypt (Certbot) |
-| Domena | [smart-myslowice.pl](https://smart-myslowice.pl) |
+| Domain | [smart-myslowice.pl](https://smart-myslowice.pl) |
 
 ---
 
-## Struktura projektu
+## Project structure
 
 ```
 smart-myslowice/
@@ -167,78 +169,78 @@ smart-myslowice/
 │   ├── SmartMyslowice.Api/         # Controllers, Services, Models, DTOs, Properties
 │   └── SmartMyslowice.Tests/       # xUnit, WebApplicationFactory
 ├── frontend/
-│   ├── api/                        # Endpointy API (Node.js ESM)
-│   │   ├── aed.js                  #   AED (statyczne)
-│   │   ├── ai-assistant.js         #   Asystent AI (rules + LLM)
-│   │   ├── air.js                  #   Jakość powietrza (GIOŚ + Airly)
-│   │   ├── air-history.js          #   Historia 24h (Airly)
-│   │   ├── eco.js                  #   Eko-punkty (statyczne)
-│   │   ├── toilets.js              #   Toalety (statyczne)
-│   │   ├── transit-stops.js        #   ⛔ Przystanki GTFS (wyłączone)
-│   │   ├── transit-vehicles.js     #   ⛔ Pojazdy GTFS-RT (wyłączone)
-│   │   ├── water-level.js          #   Stan wód (IMGW)
-│   │   └── weather.js              #   Pogoda (OpenWeatherMap)
-│   ├── public/                     # Pliki statyczne, PWA
-│   │   ├── manifest.json           # Manifest PWA
-│   │   ├── sw.js                   # Service Worker
-│   │   ├── icon-*.svg              # Ikony PWA
+│   ├── api/                        # API endpoints (Node.js ESM)
+│   │   ├── aed.js                  # AED (static)
+│   │   ├── ai-assistant.js         # AI assistant (rules + LLM)
+│   │   ├── air.js                  # Air quality (GIOŚ + Airly)
+│   │   ├── air-history.js          # 24h history (Airly)
+│   │   ├── eco.js                  # Recycling points (static)
+│   │   ├── toilets.js              # Toilets (static)
+│   │   ├── transit-stops.js        # GTFS stops (disabled)
+│   │   ├── transit-vehicles.js     # GTFS-RT vehicles (disabled)
+│   │   ├── water-level.js          # Water levels (IMGW)
+│   │   └── weather.js              # Weather (OpenWeatherMap)
+│   ├── public/                     # Static assets, PWA
+│   │   ├── manifest.json           # PWA manifest
+│   │   ├── sw.js                   # Service worker
+│   │   ├── icon-*.svg              # PWA icons
 │   │   └── robots.txt / sitemap.xml
 │   ├── src/
 │   │   ├── main.tsx                # Entry point
 │   │   ├── App.tsx                 # Routing + layout
-│   │   ├── index.css               # Style globalne + motywy
-│   │   ├── ThemeContext.tsx         # Kontekst motywu
-│   │   ├── i18n/                   # 🌐 Internacjonalizacja
-│   │   │   ├── translations.ts     #   Słownik PL/EN (200+ kluczy)
-│   │   │   └── LanguageContext.tsx  #   Provider + useLanguage hook
-│   │   ├── types/api.ts            # Typy TypeScript
+│   │   ├── index.css               # Global styles + themes
+│   │   ├── ThemeContext.tsx         # Theme context
+│   │   ├── i18n/                   # Internationalization
+│   │   │   ├── translations.ts     # PL/EN dictionary (200+ keys)
+│   │   │   └── LanguageContext.tsx  # Provider + useLanguage hook
+│   │   ├── types/api.ts            # TypeScript types
 │   │   ├── hooks/
-│   │   │   ├── useFetch.ts         #   Fetch z timeoutem i abortem
-│   │   │   ├── useTheme.ts         #   Automatyczny motyw
-│   │   │   └── useAIAssistant.ts   #   Komunikacja z asystentem
+│   │   │   ├── useFetch.ts         # Fetch with timeout and abort
+│   │   │   ├── useTheme.ts         # Automatic theme
+│   │   │   └── useAIAssistant.ts   # Assistant communication
 │   │   ├── utils/
-│   │   │   ├── geo.ts              #   Haversine
-│   │   │   └── waterStatus.ts      #   Klasyfikacja stanu wód
+│   │   │   ├── geo.ts              # Haversine
+│   │   │   └── waterStatus.ts      # Water-level classification
 │   │   ├── data/
-│   │   │   └── stationCoordinates.ts # Współrzędne stacji (fallback)
+│   │   │   └── stationCoordinates.ts # Station coordinates (fallback)
 │   │   ├── components/
-│   │   │   ├── Header.tsx          # Nagłówek + przełącznik języka/motywy
-│   │   │   ├── Nav.tsx             # Nawigacja kart
-│   │   │   ├── Card.tsx            # Komponent karty
-│   │   │   ├── Badge.tsx           # Komponent znaczka statusu
-│   │   │   ├── CityBorder.tsx      # Granica miasta (Nominatim GeoJSON)
-│   │   │   ├── WaterMap.tsx        # Mapa Leaflet (stan wód)
-│   │   │   ├── AirHistoryModal.tsx # Modal z wykresem 24h
-│   │   │   ├── AIAssistant.tsx     # Asystent AI (czat)
-│   │   │   └── ErrorBoundary.tsx   # Granica błędu React
+│   │   │   ├── Header.tsx          # Header, language and theme switcher
+│   │   │   ├── Nav.tsx             # Tab navigation
+│   │   │   ├── Card.tsx            # Card component
+│   │   │   ├── Badge.tsx           # Status badge component
+│   │   │   ├── CityBorder.tsx      # City boundaries (Nominatim GeoJSON)
+│   │   │   ├── WaterMap.tsx        # Leaflet water-level map
+│   │   │   ├── AirHistoryModal.tsx # 24h chart modal
+│   │   │   ├── AIAssistant.tsx     # AI assistant chat
+│   │   │   └── ErrorBoundary.tsx   # React error boundary
 │   │   ├── pages/
-│   │   │   ├── AirPage.tsx         # Jakość powietrza
-│   │   │   ├── AedPage.tsx         # Defibrylatory AED
-│   │   │   ├── WeatherPage.tsx     # Pogoda
-│   │   │   ├── ToiletsPage.tsx     # Toalety
-│   │   │   ├── EcoPage.tsx         # Eko-punkty
-│   │   │   └── WaterPage.tsx       # Stan wód
-│   │   └── tests/                  # Testy (Vitest)
+│   │   │   ├── AirPage.tsx         # Air quality
+│   │   │   ├── AedPage.tsx         # AED locations
+│   │   │   ├── WeatherPage.tsx     # Weather
+│   │   │   ├── ToiletsPage.tsx     # Public toilets
+│   │   │   ├── EcoPage.tsx         # Recycling points
+│   │   │   └── WaterPage.tsx       # Water levels
+│   │   └── tests/                  # Vitest tests
 │   │       ├── setup.js
-│   │       ├── useFetch.test.jsx   # 6 testów
-│   │       ├── Card.test.jsx       # 5 testów
-│   │       ├── Badge.test.jsx      # 3 testy
-│   │       ├── ErrorBoundary.test.jsx # 3 testy
-│   │       ├── AedPage.test.jsx    # 1 test
-│   │       ├── AirPage.test.jsx    # 1 test
-│   │       ├── AIAssistant.test.tsx # 10 testów
+│   │       ├── useFetch.test.jsx
+│   │       ├── Card.test.jsx
+│   │       ├── Badge.test.jsx
+│   │       ├── ErrorBoundary.test.jsx
+│   │       ├── AedPage.test.jsx
+│   │       ├── AirPage.test.jsx
+│   │       ├── AIAssistant.test.tsx
 │   │       └── api/
-│   │           └── ai-assistant.test.js # 14 testów
-│   ├── server.js                   # Serwer produkcyjny Express
-│   ├── dev-dashboard.mjs           # Express + Vite pod kontrolą .NET
-│   ├── check-api.mjs               # Porównanie API przez HTTP
-│   ├── dev-api-server.mjs          # Lokalny serwer API (dev)
-│   ├── ecosystem.config.cjs        # PM2 config
-│   ├── eslint.config.js            # Flat config ESLint v10
+│   │           └── ai-assistant.test.js
+│   ├── server.js                   # Production Express server
+│   ├── dev-dashboard.mjs           # Express + Vite controlled by .NET
+│   ├── check-api.mjs               # HTTP API comparison
+│   ├── dev-api-server.mjs          # Local API server (dev)
+│   ├── ecosystem.config.cjs        # PM2 configuration
+│   ├── eslint.config.js            # ESLint v10 flat config
 │   ├── tsconfig.json               # Strict mode
 │   ├── vite.config.js
 │   ├── vitest.config.js
-│   ├── DEPLOY.md                   # Instrukcja deploymentu
+│   ├── DEPLOY.md                   # Deployment instructions
 │   ├── .env.example
 │   └── package.json
 ├── .gitignore
@@ -249,24 +251,24 @@ smart-myslowice/
 
 ---
 
-## API Endpoints
+## API endpoints
 
-| Endpoint | Metoda | Źródło | Klucz | Cache | Opis |
+| Endpoint | Method | Source | Key | Cache | Description |
 |---|---|---|---|---|---|
-| `/api/air` | GET | GIOŚ + Airly | Opcjonalny | 30 min | Sensory w promieniu 20 km od Mysłowic |
-| `/api/air-history` | GET | Airly | Opcjonalny | — | Historia PM2.5/PM10 (`?installationId=`) |
-| `/api/weather` | GET | OpenWeatherMap | Opcjonalny | — | Aktualna pogoda dla Mysłowic |
-| `/api/water-level` | GET | IMGW | Nie | 15 min | Stacje hydrologiczne w promieniu 50 km |
-| `/api/aed` | GET | Statyczne | Nie | — | 14 defibrylatorów AED |
-| `/api/toilets` | GET | Statyczne | Nie | — | 8 toalet publicznych |
-| `/api/eco` | GET | Statyczne | Nie | — | Punkty selektywnej zbiórki |
-| `/api/ai-assistant` | POST | Rules + LLM | Opcjonalny | IP rate 10/min | Asystent AI w języku naturalnym |
-| `/api/transit-stops` | GET | GTFS | Nie | 24h | ⛔ **Wyłączone** (HTTP 410) |
-| `/api/transit-vehicles` | GET | GTFS-RT | Nie | 15s | ⛔ **Wyłączone** (HTTP 410) |
+| `/api/air` | GET | GIOŚ + Airly | Optional | 30 min | Sensors within 20 km of Mysłowice |
+| `/api/air-history` | GET | Airly | Optional | — | PM2.5/PM10 history (`?installationId=`) |
+| `/api/weather` | GET | OpenWeatherMap | Optional | — | Current weather in Mysłowice |
+| `/api/water-level` | GET | IMGW | No | 15 min | Hydrological stations within 50 km |
+| `/api/aed` | GET | Static | No | — | 14 AED locations |
+| `/api/toilets` | GET | Static | No | — | Public toilets with availability and fees |
+| `/api/eco` | GET | Static | No | — | Recycling points |
+| `/api/ai-assistant` | POST | Rules + LLM | Optional | IP rate 10/min | Natural-language AI assistant |
+| `/api/transit-stops` | GET | GTFS | No | 24h | **Disabled (HTTP 410)** |
+| `/api/transit-vehicles` | GET | GTFS-RT | No | 15s | **Disabled (HTTP 410)** |
 
 ---
 
-## Testy
+## Tests
 
 ```bash
 dotnet restore
@@ -275,64 +277,64 @@ dotnet test
 npm --prefix frontend run build
 npm --prefix frontend test -- --run
 
-# Przy działającym profilu Dashboard
+# While the Dashboard profile is running
 npm --prefix frontend run check:api
 ```
 
-xUnit sprawdza kontrakt i UTF-8 AED, health, dostępność OpenAPI i ProblemDetails. Skrypt `check:api` sprawdza, czy `/@vite/client`, `/@vite/env` i `/src/main.tsx` zwracają JavaScript. Porównuje też bajty odpowiedzi AED z Node, .NET i Vite oraz sprawdza pozostałe trasy. Wymaga dostępu do IMGW dla pierwszego odczytu stanu wód. Przy niestandardowym porcie Express ustaw też `API_DEV_PORT` w środowisku skryptu.
+xUnit covers the AED contract, health, OpenAPI, ProblemDetails, air-quality logic, air-quality history and water levels. The `check:api` script checks whether `/@vite/client`, `/@vite/env` and `/src/main.tsx` return JavaScript. It also compares AED response bytes across Node, .NET and Vite and checks other routes. It requires IMGW access for the first water-level read. If Express uses a non-default port, set `API_DEV_PORT` in the script's environment.
 
-Vitest obejmuje 43 testy w 8 plikach.
+The following describes the Vitest suites. Verify current results using the commands above.
 
-| Plik | Testy | Zakres |
+| File | Tests | Scope |
 |---|---|---|
-| `useFetch.test.jsx` | 6 | Hook fetch: loading, dane, błędy, timeout, cleanup |
-| `Card.test.jsx` | 5 | Renderowanie, akcent, klasy |
-| `Badge.test.jsx` | 3 | Treść, warianty, klasy CSS |
-| `ErrorBoundary.test.jsx` | 3 | Łapanie błędów, fallback |
-| `AedPage.test.jsx` | 1 | Renderowanie strony AED |
-| `AirPage.test.jsx` | 1 | Renderowanie strony powietrza |
-| `AIAssistant.test.tsx` | 10 | Interfejs, wysyłanie, odpowiedzi, dostępność |
-| `api/ai-assistant.test.js` | 14 | Walidacja, intencje, rate limiting |
+| `useFetch.test.jsx` | 6 | Fetch hook: loading, data, errors, timeout, cleanup |
+| `Card.test.jsx` | 5 | Rendering, accents, classes |
+| `Badge.test.jsx` | 3 | Content, variants, CSS classes |
+| `ErrorBoundary.test.jsx` | 3 | Error handling, fallback |
+| `AedPage.test.jsx` | 1 | AED page rendering |
+| `AirPage.test.jsx` | 1 | Air-quality page rendering |
+| `AIAssistant.test.tsx` | 10 | UI, message submission, responses, accessibility |
+| `api/ai-assistant.test.js` | 14 | Validation, intents, rate limiting |
 
 ---
 
-## Bezpieczeństwo
+## Security
 
-- **Helmet** — nagłówki CSP, X-Frame-Options, X-Content-Type-Options
-- **Rate limiting** — 60 żądań/min na API, 200/min ogólnie
-- **Express** — limit JSON body 10 KB
-- **npm audit** — 0 podatności
-- **.env** — chroniony przez `.gitignore`, `chmod 600` na serwerze
-- **SSL** — Let's Encrypt, automatyczne odnowienie
+- **Helmet** — CSP, X-Frame-Options and X-Content-Type-Options headers.
+- **Rate limiting** — 60 API requests/min, 200/min overall.
+- **Express** — 10 KB JSON request body limit.
+- **npm audit** — run to check the current dependency status.
+- **.env** — protected by `.gitignore` and `chmod 600` on the server.
+- **SSL** — Let's Encrypt with automatic renewal.
 
 ---
 
-## Źródła danych
+## Data sources
 
-| Źródło | Typ danych | Licencja |
+| Source | Data | Licence |
 |---|---|---|
-| [GIOŚ](https://powietrze.gios.gov.pl) | Jakość powietrza | Otwarte dane publiczne |
-| [Airly](https://developer.airly.org) | Jakość powietrza (API) | API dla deweloperów |
-| [OpenWeatherMap](https://openweathermap.org) | Pogoda | CC BY-SA 4.0 |
-| [IMGW-PIB](https://danepubliczne.imgw.pl) | Stany wód | Otwarte dane publiczne |
-| [OpenStreetMap](https://www.openstreetmap.org) | Granica miasta, podkład map | ODbL |
-| [CartoDB](https://carto.com/attributions) | Kafelki map | CC BY |
-| [Transport GZM](https://www.metropoliaztm.pl) | GTFS (wyłączone) | Otwarte dane |
+| [GIOŚ](https://powietrze.gios.gov.pl) | Air quality | Open public data |
+| [Airly](https://developer.airly.org) | Air quality (API) | Developer API |
+| [OpenWeatherMap](https://openweathermap.org) | Weather | CC BY-SA 4.0 |
+| [IMGW-PIB](https://danepubliczne.imgw.pl) | Water levels | Open public data |
+| [OpenStreetMap](https://www.openstreetmap.org) | City boundaries, map basemap | ODbL |
+| [CartoDB](https://carto.com/attributions) | Map tiles | CC BY |
+| [GZM Transport](https://www.metropoliaztm.pl) | GTFS (disabled) | Open data |
 
 ---
 
-## Wkład w projekt
+## Contributing
 
-### Możliwe kierunki rozwoju
+### Possible future improvements
 
-- **TypeScript** — konwersja pozostałych plików `.jsx` na `.tsx`
-- **Transport** — przywrócenie GTFS-RT (aktualnie zwraca 410)
-- **Optymalizacja** — lazy loading dla CityBorder (155 KB GeoJSON)
-- **PWA** — rozszerzenie cache'owania offline
-- **Testy** — testy dla WeatherPage, ToiletsPage, EcoPage, WaterPage
-- **Asystent AI** — nowe intencje (transport, wydarzenia, zabytki)
+- **TypeScript** — convert remaining `.jsx` files to `.tsx`.
+- **Transport** — restore GTFS-RT (currently returns 410).
+- **Optimization** — lazy-load CityBorder (155 KB GeoJSON).
+- **PWA** — extend offline caching.
+- **Tests** — add coverage for WeatherPage, ToiletsPage, EcoPage and WaterPage.
+- **AI assistant** — add intents for transport, events and landmarks.
 
-### Jak zacząć
+### Getting started
 
 ```bash
 git clone https://github.com/krzysztofzelman/smart-myslowice-v2.git
@@ -340,22 +342,22 @@ cd smart-myslowice-v2/frontend
 npm ci
 npm run dev:all
 
-# Przed PR:
+# Before submitting a PR:
 npm run lint && npm test -- --run && npx tsc --noEmit
 ```
 
 ---
 
-## Licencja
+## License
 
-MIT — zobacz [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
 
-Dane zewnętrzne podlegają odrębnym licencjom ich dostawców (patrz sekcja [Źródła danych](#źródła-danych)).
+External data is subject to the separate licences of its providers (see [Data sources](#data-sources)).
 
 ---
 
-## O projekcie
+## About
 
-Dashboard miejski agregujący otwarte dane publiczne dla Mysłowic. Projekt edukacyjny łączący nowoczesny frontend (React 19, Vite 6, TypeScript 6) z ASP.NET Core, Express i deploymentem na VPS Ubuntu przez PM2 + Nginx.
+A city dashboard aggregating open public data for Mysłowice. An educational project combining React 19, Vite 6 and TypeScript 6 with ASP.NET Core, Express and VPS deployment on Ubuntu with PM2 and Nginx.
 
-**[smart-myslowice.pl](https://smart-myslowice.pl)** — Twoje miasto w zasięgu kliknięcia.
+**[smart-myslowice.pl](https://smart-myslowice.pl)** — your city, one click away.
