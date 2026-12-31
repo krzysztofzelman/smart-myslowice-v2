@@ -25,6 +25,8 @@ builder.Services.AddSingleton<AirQualityService>();
 builder.Services.AddSingleton<AirHistoryService>();
 builder.Services.AddSingleton<EcoService>();
 builder.Services.AddSingleton<ToiletService>();
+builder.Services.AddSingleton<WeatherService>();
+builder.Services.AddHttpClient("OpenWeather").RemoveAllLoggers();
 
 if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Dashboard:Enabled"))
 {
