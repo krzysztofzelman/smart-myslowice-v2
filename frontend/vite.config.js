@@ -1,7 +1,7 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [react()],
   resolve: { preserveSymlinks: true },
   server: {
@@ -23,24 +23,19 @@ export default defineConfig(({ mode }) => ({
       "^/api/air(?:/|\\?|$)": {
         target: "http://127.0.0.1:5274",
         changeOrigin: true,
-        },
+      },
       "^/api/eco(?:/|\\?|$)": {
         target: "http://127.0.0.1:5274",
         changeOrigin: true,
-        },
-        "^/api/toilets(?:/|\\?|$)": {
-            target: "http://127.0.0.1:5274",
-            changeOrigin: true,
-        },
-        "^/api/weather(?:/|\\?|$)": {
-            target: "http://127.0.0.1:5274",
-            changeOrigin: true,
-        },
-      "/api": {
-        target: `http://localhost:${loadEnv(mode, process.cwd(), "API_DEV_PORT").API_DEV_PORT || 3001}`,
+      },
+      "^/api/toilets(?:/|\\?|$)": {
+        target: "http://127.0.0.1:5274",
+        changeOrigin: true,
+      },
+      "^/api/weather(?:/|\\?|$)": {
+        target: "http://127.0.0.1:5274",
         changeOrigin: true,
       },
     },
   },
-}));
-6
+});

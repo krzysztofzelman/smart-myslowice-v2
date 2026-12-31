@@ -379,33 +379,10 @@ export const pl = {
     selectedOnMap: 'Pokaż na mapie',
   },
 
-  // --- AI Assistant ---
-  aiAssistant: {
-    greeting: 'Cześć! Jestem asystentem Smart Mysłowice. Jak mogę Ci pomóc?',
-    title: 'Asystent',
-    close: 'Zamknij',
-    open: 'Otwórz asystenta',
-    cityAssistant: 'Asystent miejski',
-    placeholder: 'Zadaj pytanie o miasto…',
-    send: 'Wyślij zapytanie',
-    showDetails: 'Zobacz szczegóły',
-    goToPage: 'Przejdź do strony',
-    userMessage: 'Twoja wiadomość',
-    assistantMessage: 'Odpowiedź asystenta',
-    typing: 'Asystent pisze',
-  },
-
   // --- useFetch ---
   useFetch: {
     fetchError: 'Nie można pobrać danych:',
     timeout: 'Timeout — serwer nie odpowiada',
-  },
-
-  // --- useAIAssistant ---
-  useAIAssistant: {
-    queryTooLong: 'Zapytanie zbyt długie. Maksymalnie 500 znaków.',
-    timeout: 'Timeout — serwer nie odpowiada. Spróbuj ponownie.',
-    commError: 'Wystąpił błąd podczas komunikacji z asystentem.',
   },
 
   // --- Day/Month names ---
@@ -811,33 +788,10 @@ export const en: typeof pl = {
     selectedOnMap: 'Show on map',
   },
 
-  // --- AI Assistant ---
-  aiAssistant: {
-    greeting: 'Hi! I\'m the Smart Mysłowice assistant. How can I help?',
-    title: 'Assistant',
-    close: 'Close',
-    open: 'Open assistant',
-    cityAssistant: 'City assistant',
-    placeholder: 'Ask about the city…',
-    send: 'Send',
-    showDetails: 'Show details',
-    goToPage: 'Go to page',
-    userMessage: 'Your message',
-    assistantMessage: 'Assistant reply',
-    typing: 'Assistant is typing',
-  },
-
   // --- useFetch ---
   useFetch: {
     fetchError: 'Could not fetch data:',
     timeout: 'Timeout — server not responding',
-  },
-
-  // --- useAIAssistant ---
-  useAIAssistant: {
-    queryTooLong: 'Query too long. Maximum 500 characters.',
-    timeout: 'Timeout — server not responding. Try again.',
-    commError: 'An error occurred while communicating with the assistant.',
   },
 
   // --- Day/Month names ---

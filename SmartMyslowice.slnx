@@ -4,7 +4,6 @@
   <Folder Name="/Frontend/">
     <File Path="frontend/package.json" />
     <File Path="frontend/vite.config.js" />
-    <File Path="frontend/dev-api-server.mjs" />
     <File Path="frontend/dev-dashboard.mjs" />
     <File Path="frontend/run-vite.mjs" />
     <File Path="frontend/vite-root.mjs" />

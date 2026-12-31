@@ -4,7 +4,6 @@
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite)](https://vitejs.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript)](https://www.typescriptlang.org)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com)
-[![Express](https://img.shields.io/badge/Express-5-000?logo=express)](https://expressjs.com)
 [![Leaflet](https://img.shields.io/badge/Leaflet-1.9-199900?logo=leaflet)](https://leafletjs.com)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -12,7 +11,7 @@
 
 🌐 **[smart-myslowice.pl](https://smart-myslowice.pl)**
 
-**Project status:** an ongoing learning project. The backend is being migrated incrementally from Express to ASP.NET Core Web API (.NET 10); both backends still run in parallel. Local changes are not automatically deployed to production.
+**Project status:** an ongoing learning project. The backend runs on ASP.NET Core 10 (.NET 10). The former Express backend, public transport and the old AI assistant have been removed — transport and the assistant will be rebuilt from scratch. Production deployment (ASP.NET Core + static React frontend behind Nginx) is planned but not yet performed.
 
 ---
 
@@ -21,12 +20,11 @@
 | Module | Description | Data source |
 |---|---|---|
 | Air quality | GIOŚ and Airly stations with PM2.5, PM10, CAQI index and 24-hour history charts (Chart.js) | [GIOŚ](https://powietrze.gios.gov.pl) + [Airly](https://airly.org) |
-| Weather | Temperature, humidity, wind, apparent temperature, pressure, UV, sunrise and sunset, with automatic day/dusk/night theme | [OpenWeatherMap](https://openweathermap.org) |
+| Weather | Temperature, apparent temperature, humidity, wind, sunrise and sunset, with automatic day/dusk/night theme | [OpenWeatherMap](https://openweathermap.org) |
 | Water levels | Leaflet map and IMGW station list with safe/warning/alarm classification and nearest-station geolocation | [IMGW](https://danepubliczne.imgw.pl) |
 | AED locations | Map and list of 14 defibrillators with locations, availability hours, nearest-device geolocation and a 112 emergency call button | Static data |
-| Public toilets | Municipal toilets with information about fees and access | Static data |
+| Public toilets | Municipal toilets with information about availability and fees | Static data |
 | Recycling points | Municipal waste collection, medicines, electronic waste, batteries and textiles, grouped by category | Static data |
-| AI assistant | Chat widget that understands natural-language questions about modules; works offline using rules or with an LLM (OpenAI/Anthropic/Ollama) | Rules engine + optional LLM |
 
 ### Cross-cutting features
 
@@ -36,7 +34,6 @@
 - Installable PWA with a service worker using stale-while-revalidate and offline access to previously visited resources.
 - Responsive desktop map/list layout and stacked mobile layout.
 - Geolocation to find the nearest AED or water-level station using the Haversine formula.
-- Helmet CSP and X-Frame-Options headers; rate limiting (60/min for the API, 200/min overall).
 - Automated tests: Vitest for the frontend and xUnit for the .NET API.
 
 ---
@@ -51,17 +48,15 @@
 | Routing | [React Router](https://reactrouter.com) | ^7.15.0 |
 | Maps | [Leaflet](https://leafletjs.com) + [react-leaflet](https://react-leaflet.js.org) | ^1.9.4 / ^5.0.0 |
 | Charts | [Chart.js](https://www.chartjs.org) + [react-chartjs-2](https://react-chartjs-2.js.org) | ^4.5.1 / ^5.3.1 |
-| Local API | ASP.NET Core Web API, C# 14, xUnit | .NET 10 LTS |
-| Express | [Express](https://expressjs.com) | ^5.2.1 |
-| Security | [Helmet](https://helmetjs.github.io) + [express-rate-limit](https://express-rate-limit.mintlify.app) | ^8.2.0 / ^8.5.2 |
-| Tests | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com) | ^4.1.5 / ^16.3.2 |
+| Backend API | ASP.NET Core Web API, C# 14 | .NET 10 LTS |
+| Backend tests | xUnit + `WebApplicationFactory` | .NET 10 |
+| Frontend tests | [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com) | ^4.1.5 / ^16.3.2 |
 | Linter | [ESLint](https://eslint.org) (flat config) + [typescript-eslint](https://typescript-eslint.io) | ^10.3.0 / ^8.59.2 |
 | Formatter | [Prettier](https://prettier.io) | ^3.8.3 |
 | Git hooks | [Husky](https://typicode.github.io/husky) + [lint-staged](https://github.com/lint-staged/lint-staged) | ^9.1.7 / ^17.0.4 |
 | Error monitoring | [Sentry](https://sentry.io) (optional) | ^10.52.0 |
-| Process manager | [PM2](https://pm2.keymetrics.io) | ^5.x |
-| Reverse proxy | [Nginx](https://nginx.org) + Certbot (SSL) | Ubuntu 22.04 |
 | Styling | CSS Modules + CSS custom properties | — |
+| Deployment (planned) | Nginx serving static `dist/` and proxying `/api` + `/health` to Kestrel | Ubuntu 22.04 |
 
 ---
 
@@ -73,7 +68,7 @@ Requirements: .NET 10 SDK, Node.js (24 or 26 recommended) and npm. The `global.j
 
 1. Install the **ASP.NET and web development** workload. Make sure `node` and `npm` are on the PATH visible to the IDE.
 2. Open **SmartMyslowice.slnx** from the repository root. Select **Debug**, the **SmartMyslowice.Api** startup project and the **Dashboard** launch profile.
-3. Press **F5**. The Debug build runs `npm ci` if the local Vite package is missing. This profile starts the API, Express and Vite. After the servers start, Vite opens the [dashboard](http://localhost:5173/). That is why `launchBrowser` is disabled in Visual Studio.
+3. Press **F5**. The Debug build runs `npm ci` if the local Vite package is missing. This profile starts the API and Vite. After the servers start, Vite opens the [dashboard](http://localhost:5173/). That is why `launchBrowser` is disabled in Visual Studio.
 4. Set a breakpoint at `return service.GetAll();` in `Controllers/AedController.cs` and open the [AED page](http://localhost:5173/aed). Resume with **F5**. **Shift+F5** stops debugging. The external browser tab may remain open.
 
 The **Api** profile starts only the .NET application. Do not start a second set of servers on the same ports. Vite uses `strictPort`. If a port is occupied, release it and restart the profile.
@@ -88,74 +83,47 @@ dotnet run --project backend/SmartMyslowice.Api --launch-profile Dashboard
 npm --prefix frontend run dev:all
 ```
 
-You can also run the processes separately: `npm --prefix frontend run dev` (Vite), `npm --prefix frontend run dev:api` (Express) and `dotnet run --project backend/SmartMyslowice.Api --launch-profile Api`. After lockfile changes, reinstall the dependencies using `npm --prefix frontend ci`.
+You can also run the processes separately: `npm --prefix frontend run dev` (Vite) and `dotnet run --project backend/SmartMyslowice.Api --launch-profile Api`. After lockfile changes, reinstall the dependencies using `npm --prefix frontend ci`.
 
 On Windows, if the path contains `#`, the `vite-root.mjs` script creates a directory junction to `frontend` in the user's temporary directory. The Dashboard profile and npm scripts run Vite through `run-vite.mjs` with Node's `--preserve-symlinks` flag. This also loads Vite client files in `node_modules` through the junction. Setting `resolve.preserveSymlinks` in Vite alone does not affect how Node imports the Vite package.
 
-## Architecture and API migration
+## Architecture
 
 | Local URL | Role |
 |---|---|
 | http://localhost:5173 | React + TypeScript with HMR and Vite proxy |
-| http://127.0.0.1:5274 | Kestrel, `GET /api/aed`, [health](http://127.0.0.1:5274/health) and [OpenAPI in Development](http://127.0.0.1:5274/openapi/v1.json) |
-| http://localhost:3001 | Express, dynamically loading `frontend/api/*.js` |
+| http://127.0.0.1:5274 | Kestrel: `/api/*`, `/health` and [OpenAPI in Development](http://127.0.0.1:5274/openapi/v1.json) |
 
-React sends relative requests. Vite proxies selected routes to .NET and the remaining `/api/*` requests to Express. The React route `/aed` displays the AED page.
-
-| Modules | Local migration status |
-|---|---|
-| `aed`, `water-level`, `air`, `air-history`, `eco`, `toilets` | Proxy rules direct requests to ASP.NET Core |
-| `weather` | DTOs, models and conversion methods are being implemented; the route remains in Express |
-| `ai-assistant`, remaining routes | Express; public transport routes remain disabled |
+React sends relative requests. Vite proxies every `/api/*` route to ASP.NET Core on port 5274. All seven modules (`aed`, `water-level`, `air`, `air-history`, `eco`, `toilets`, `weather`) are implemented in ASP.NET Core; the only backend is .NET. The API does not serve the frontend — the production build of Vite (`dist/`) is meant to be served by Nginx, which also proxies `/api` and `/health` to Kestrel.
 
 The AED controller obtains a singleton `AedService` with 14 locations via dependency injection. The DTO preserves the `AedLocation` contract from `frontend/src/types/api.ts`. The API uses built-in logging and ProblemDetails, and does not require a database. `/health` checks the API process itself.
 
-Only in Development does the Dashboard profile enable `DashboardService`. One Node process runs Express and Vite. Once both are running, it sends a readiness signal to .NET. The `ApplicationStarted` event allows the browser to open. Closing the input pipe after the API process exits stops Node, including when debugging is interrupted.
-
-**Migration scope:** Vite traffic. Production `frontend/server.js` and internal AI assistant calls still use JavaScript, including `api/aed.js`. Keep both AED datasets consistent until those consumers are switched over.
-
-Next steps: complete the weather migration, verify API-key configuration and migration tests, and then decide whether to migrate the assistant and transport routes.
-
-Before each migration, record the JavaScript contract and failure cases. Add the controller and xUnit tests, compare responses, and only then place a precise proxy rule before the catch-all rule. Update `check-api.mjs` and check the React page. The proxy rule can be rolled back while the Express handler remains available.
+Only in Development does the Dashboard profile enable `DashboardService`. One Node process runs Vite. Once it is running, it sends a readiness signal to .NET. The `ApplicationStarted` event allows the browser to open. Closing the input pipe after the API process exits stops Node, including when debugging is interrupted.
 
 ## Environment variables
 
-API keys are optional. For local development, copy `frontend/.env.example` to `frontend/.env.local` if integrations are needed. Do not overwrite an existing file. `VITE_*` variables are public in the browser. Production Express uses `frontend/.env`.
-
-.NET reads `appsettings.json`, the API project's User Secrets in Development, and then environment variables. In Visual Studio, select **Manage User Secrets** on the API project. AED does not require secrets. Keep only public configuration in the repository.
+API keys are optional. Backend keys are read by ASP.NET Core from `appsettings.json`, the API project's User Secrets in Development, and then environment variables. In Visual Studio, select **Manage User Secrets** on the API project. `frontend/.env.example` is the template for local `.env.local` (frontend `VITE_*` variables) and for backend environment variables. Keep only public configuration in the repository.
 
 | Variable | Required | Source | Description |
 |---|---|---|---|
-| `OWM_API_KEY` | No (mock) | [OpenWeatherMap](https://openweathermap.org/api) | Current weather |
-| `AIRLY_API_KEY` | No (mock) | [Airly](https://developer.airly.org) | Air quality |
-| `VITE_SENTRY_DSN` | No | [Sentry](https://sentry.io) | Error monitoring |
-| `AI_API_KEY` | No (rules) | OpenAI / Anthropic | AI assistant (LLM) |
-| `AI_MODEL` | No | — | For example, `gpt-4`, `claude-3-haiku` |
-| `AI_API_URL` | No | — | LLM endpoint |
-| `API_DEV_PORT` | No | Local | Express port in Development (default 3001) |
-| `PORT` | No | — | Express port (default 3001) |
+| `OWM_API_KEY` | No (mock) | [OpenWeatherMap](https://openweathermap.org/api) | Current weather (backend) |
+| `AIRLY_API_KEY` | No (no data) | [Airly](https://developer.airly.org) | Air quality and history (backend) |
+| `VITE_SENTRY_DSN` | No | [Sentry](https://sentry.io) | Error monitoring (public in the browser) |
+| `VITE_MAP_TILE_URL` | No | — | Optional custom map tile URL |
+| `VITE_MAP_TILE_ATTRIBUTION` | No | — | Optional map tile attribution |
 
----
+`VITE_*` variables are public in the browser. Never put API keys in `VITE_*` variables.
 
-## Deployment (VPS Ubuntu 22.04)
+## Deployment (planned — not yet performed)
 
-```bash
-# On the server
-cd /var/www/smart-myslowice/frontend
-git pull
-npm install
-npm run build
-pm2 restart smart-myslowice
-```
+The target architecture is:
 
-Detailed instructions: **[frontend/DEPLOY.md](frontend/DEPLOY.md)**
+- Nginx serves the static Vite build (`frontend/dist`) and proxies `/api/*` and `/health` to Kestrel.
+- ASP.NET Core runs as a service (for example a `systemd` unit).
+- Production secrets are supplied by environment variables; they are never committed.
+- Security headers (CSP compatible with the Leaflet tiles) and rate limiting are to be configured at the Nginx layer.
 
-| Component | Details |
-|---|---|
-| Process manager | PM2 (fork mode, 1 instance, max 512 MB) |
-| Reverse proxy | Nginx (ports 80/443 → 3001) |
-| SSL | Let's Encrypt (Certbot) |
-| Domain | [smart-myslowice.pl](https://smart-myslowice.pl) |
+The former Express/PM2 deployment (`server.js`, `ecosystem.config.cjs`) has been removed. Deployment to the VPS has not been performed yet.
 
 ---
 
@@ -169,17 +137,6 @@ smart-myslowice/
 │   ├── SmartMyslowice.Api/         # Controllers, Services, Models, DTOs, Properties
 │   └── SmartMyslowice.Tests/       # xUnit, WebApplicationFactory
 ├── frontend/
-│   ├── api/                        # API endpoints (Node.js ESM)
-│   │   ├── aed.js                  # AED (static)
-│   │   ├── ai-assistant.js         # AI assistant (rules + LLM)
-│   │   ├── air.js                  # Air quality (GIOŚ + Airly)
-│   │   ├── air-history.js          # 24h history (Airly)
-│   │   ├── eco.js                  # Recycling points (static)
-│   │   ├── toilets.js              # Toilets (static)
-│   │   ├── transit-stops.js        # GTFS stops (disabled)
-│   │   ├── transit-vehicles.js     # GTFS-RT vehicles (disabled)
-│   │   ├── water-level.js          # Water levels (IMGW)
-│   │   └── weather.js              # Weather (OpenWeatherMap)
 │   ├── public/                     # Static assets, PWA
 │   │   ├── manifest.json           # PWA manifest
 │   │   ├── sw.js                   # Service worker
@@ -191,13 +148,12 @@ smart-myslowice/
 │   │   ├── index.css               # Global styles + themes
 │   │   ├── ThemeContext.tsx         # Theme context
 │   │   ├── i18n/                   # Internationalization
-│   │   │   ├── translations.ts     # PL/EN dictionary (200+ keys)
+│   │   │   ├── translations.ts     # PL/EN dictionary
 │   │   │   └── LanguageContext.tsx  # Provider + useLanguage hook
-│   │   ├── types/api.ts            # TypeScript types
+│   │   ├── types/api.ts            # TypeScript API types
 │   │   ├── hooks/
 │   │   │   ├── useFetch.ts         # Fetch with timeout and abort
-│   │   │   ├── useTheme.ts         # Automatic theme
-│   │   │   └── useAIAssistant.ts   # Assistant communication
+│   │   │   └── useTheme.ts         # Automatic theme
 │   │   ├── utils/
 │   │   │   ├── geo.ts              # Haversine
 │   │   │   └── waterStatus.ts      # Water-level classification
@@ -211,9 +167,9 @@ smart-myslowice/
 │   │   │   ├── CityBorder.tsx      # City boundaries (Nominatim GeoJSON)
 │   │   │   ├── WaterMap.tsx        # Leaflet water-level map
 │   │   │   ├── AirHistoryModal.tsx # 24h chart modal
-│   │   │   ├── AIAssistant.tsx     # AI assistant chat
 │   │   │   └── ErrorBoundary.tsx   # React error boundary
 │   │   ├── pages/
+│   │   │   ├── OverviewPage.tsx    # Overview
 │   │   │   ├── AirPage.tsx         # Air quality
 │   │   │   ├── AedPage.tsx         # AED locations
 │   │   │   ├── WeatherPage.tsx     # Weather
@@ -227,20 +183,16 @@ smart-myslowice/
 │   │       ├── Badge.test.jsx
 │   │       ├── ErrorBoundary.test.jsx
 │   │       ├── AedPage.test.jsx
-│   │       ├── AirPage.test.jsx
-│   │       ├── AIAssistant.test.tsx
-│   │       └── api/
-│   │           └── ai-assistant.test.js
-│   ├── server.js                   # Production Express server
-│   ├── dev-dashboard.mjs           # Express + Vite controlled by .NET
-│   ├── check-api.mjs               # HTTP API comparison
-│   ├── dev-api-server.mjs          # Local API server (dev)
-│   ├── ecosystem.config.cjs        # PM2 configuration
+│   │       └── AirPage.test.jsx
+│   ├── dev-dashboard.mjs           # Vite dev server controlled by .NET Dashboard profile
+│   ├── check-api.mjs               # HTTP API smoke comparison via Vite and Kestrel
+│   ├── run-vite.mjs                # Vite launcher (junction safe)
+│   ├── vite-root.mjs               # Windows junction helper
+│   ├── run-tests.mjs               # Vitest launcher
 │   ├── eslint.config.js            # ESLint v10 flat config
+│   ├── vitest.config.js
 │   ├── tsconfig.json               # Strict mode
 │   ├── vite.config.js
-│   ├── vitest.config.js
-│   ├── DEPLOY.md                   # Deployment instructions
 │   ├── .env.example
 │   └── package.json
 ├── .gitignore
@@ -259,12 +211,12 @@ smart-myslowice/
 | `/api/air-history` | GET | Airly | Optional | — | PM2.5/PM10 history (`?installationId=`) |
 | `/api/weather` | GET | OpenWeatherMap | Optional | — | Current weather in Mysłowice |
 | `/api/water-level` | GET | IMGW | No | 15 min | Hydrological stations within 50 km |
+| `/api/water-level/analysis` | GET | — | No | — | Status/trend/change classification |
 | `/api/aed` | GET | Static | No | — | 14 AED locations |
 | `/api/toilets` | GET | Static | No | — | Public toilets with availability and fees |
 | `/api/eco` | GET | Static | No | — | Recycling points |
-| `/api/ai-assistant` | POST | Rules + LLM | Optional | IP rate 10/min | Natural-language AI assistant |
-| `/api/transit-stops` | GET | GTFS | No | 24h | **Disabled (HTTP 410)** |
-| `/api/transit-vehicles` | GET | GTFS-RT | No | 15s | **Disabled (HTTP 410)** |
+
+Public transport endpoints and the AI assistant endpoint were removed; both features will be rebuilt from scratch.
 
 ---
 
@@ -281,7 +233,7 @@ npm --prefix frontend test -- --run
 npm --prefix frontend run check:api
 ```
 
-xUnit covers the AED contract, health, OpenAPI, ProblemDetails, air-quality logic, air-quality history and water levels. The `check:api` script checks whether `/@vite/client`, `/@vite/env` and `/src/main.tsx` return JavaScript. It also compares AED response bytes across Node, .NET and Vite and checks other routes. It requires IMGW access for the first water-level read. If Express uses a non-default port, set `API_DEV_PORT` in the script's environment.
+xUnit covers the AED contract, health, OpenAPI, ProblemDetails, air-quality logic, air-quality history and water levels. There are no unit tests yet for Weather, Eco and Toilets. The `check:api` script checks that `/@vite/client`, `/@vite/env` and `/src/main.tsx` return JavaScript, verifies AED response bytes via .NET and Vite, and exercises the remaining `/api/*` routes (including `air`, `air-history`, `water-level`, `eco`, `toilets`, `weather`). All API responses must come from Kestrel; there is no Express server. The script requires the Dashboard profile running and network access (IMGW/GIOŚ/Airly).
 
 The following describes the Vitest suites. Verify current results using the commands above.
 
@@ -292,20 +244,16 @@ The following describes the Vitest suites. Verify current results using the comm
 | `Badge.test.jsx` | 3 | Content, variants, CSS classes |
 | `ErrorBoundary.test.jsx` | 3 | Error handling, fallback |
 | `AedPage.test.jsx` | 1 | AED page rendering |
-| `AirPage.test.jsx` | 1 | Air-quality page rendering |
-| `AIAssistant.test.tsx` | 10 | UI, message submission, responses, accessibility |
-| `api/ai-assistant.test.js` | 14 | Validation, intents, rate limiting |
+| `AirPage.test.jsx` | 2 | Air-quality page rendering |
 
 ---
 
 ## Security
 
-- **Helmet** — CSP, X-Frame-Options and X-Content-Type-Options headers.
-- **Rate limiting** — 60 API requests/min, 200/min overall.
-- **Express** — 10 KB JSON request body limit.
-- **npm audit** — run to check the current dependency status.
-- **.env** — protected by `.gitignore` and `chmod 600` on the server.
-- **SSL** — Let's Encrypt with automatic renewal.
+- **Secrets** — `.env`, `secrets.json`, `appsettings.*.local.json` and certificates are ignored by `.gitignore`; API keys are read only by the backend.
+- **Errors** — in Production, unhandled errors return ProblemDetails without exception details.
+- **Rate limiting and security headers** — the old Express server provided Helmet CSP and rate limiting. They are not implemented in ASP.NET Core; they must be configured at the Nginx layer during deployment (planned), keeping the CSP compatible with Leaflet map tiles (`tile.openstreetmap.org`, `basemaps.cartocdn.com`, `nominatim.openstreetmap.org`).
+- **SSL** — Let's Encrypt (planned at deployment).
 
 ---
 
@@ -319,7 +267,6 @@ The following describes the Vitest suites. Verify current results using the comm
 | [IMGW-PIB](https://danepubliczne.imgw.pl) | Water levels | Open public data |
 | [OpenStreetMap](https://www.openstreetmap.org) | City boundaries, map basemap | ODbL |
 | [CartoDB](https://carto.com/attributions) | Map tiles | CC BY |
-| [GZM Transport](https://www.metropoliaztm.pl) | GTFS (disabled) | Open data |
 
 ---
 
@@ -328,11 +275,11 @@ The following describes the Vitest suites. Verify current results using the comm
 ### Possible future improvements
 
 - **TypeScript** — convert remaining `.jsx` files to `.tsx`.
-- **Transport** — restore GTFS-RT (currently returns 410).
-- **Optimization** — lazy-load CityBorder (155 KB GeoJSON).
+- **Transport** — recreate the GTFS/GTFS-RT module from scratch.
+- **AI assistant** — recreate from scratch.
+- **Optimization** — lazy-load CityBorder.
 - **PWA** — extend offline caching.
 - **Tests** — add coverage for WeatherPage, ToiletsPage, EcoPage and WaterPage.
-- **AI assistant** — add intents for transport, events and landmarks.
 
 ### Getting started
 
@@ -352,12 +299,12 @@ npm run lint && npm test -- --run && npx tsc --noEmit
 
 MIT — see [LICENSE](LICENSE).
 
-External data is subject to the separate licences of its providers (see [Data sources](#data-sources)).
+External data is subject to the separate licences of their providers (see [Data sources](#data-sources)).
 
 ---
 
 ## About
 
-A city dashboard aggregating open public data for Mysłowice. An educational project combining React 19, Vite 6 and TypeScript 6 with ASP.NET Core, Express and VPS deployment on Ubuntu with PM2 and Nginx.
+A city dashboard aggregating open public data for Mysłowice. An educational project combining React 19, Vite 6 and TypeScript 6 with ASP.NET Core 10 and planned Nginx deployment on Ubuntu.
 
 **[smart-myslowice.pl](https://smart-myslowice.pl)** — your city, one click away.

@@ -183,12 +183,6 @@
   border-color: var(--color-border-strong);
 }
 
-.assistantActive {
-  background: var(--color-primary-soft);
-  border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
-  color: var(--color-primary);
-}
-
 .themeLabel {
   display: none;
   font-size: var(--text-xs);

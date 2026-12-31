@@ -1,10 +1,8 @@
-import { useEffect, useCallback, lazy, Suspense, useState, useMemo } from 'react';
+import { useEffect, useCallback, lazy, Suspense, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AssistantContext } from './AssistantContext';
 import Header from './components/Header';
 import { MobileNav } from './components/Nav';
 import ErrorBoundary from './components/ErrorBoundary';
-import AIAssistant from './components/AIAssistant';
 import BrandMark from './components/BrandMark';
 import { useTheme } from './hooks/useTheme';
 import type { ThemeMode } from './hooks/useTheme';
@@ -47,16 +45,6 @@ function InnerApp() {
   const theme = mode === 'auto' ? autoTheme : mode;
   const location = useLocation();
   const { t } = useLanguage();
-  const [assistantOpen, setAssistantOpen] = useState(false);
-
-  const assistantValue = useMemo(
-    () => ({
-      open: assistantOpen,
-      setOpen: setAssistantOpen,
-      toggle: () => setAssistantOpen((v) => !v),
-    }),
-    [assistantOpen],
-  );
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
@@ -85,7 +73,6 @@ function InnerApp() {
 
   return (
     <ThemeContext.Provider value={{ theme, mode, setMode, cycleTheme }}>
-      <AssistantContext.Provider value={assistantValue}>
       <div className={styles.app}>
         <a href="#main" className={styles.skipLink}>
           {t.app.skipToContent}
@@ -123,9 +110,7 @@ function InnerApp() {
           </div>
         </footer>
         <MobileNav />
-        <AIAssistant />
       </div>
-      </AssistantContext.Provider>
     </ThemeContext.Provider>
   );
 }

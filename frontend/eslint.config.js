@@ -62,14 +62,11 @@ export default tseslint.config(
   {
     ignores: [
       'dist/',
-      'api/',
       'node_modules/',
       '*.config.*',
       '.qwen/',
       'public/',
       'scripts/',
-      'server.js',
-      'dev-api-server.mjs',
     ],
   },
 );

@@ -78,35 +78,3 @@ export interface WaterLevel {
   dist: number | null;
 }
 
-export interface TransitVehicle {
-  id: string;
-  lat: number;
-  lng: number;
-  bearing: number;
-  routeId: string;
-  tripId: string;
-  routeName?: string;
-}
-
-export interface TransitStop {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  code?: string;
-}
-
-/* ───────── AI Assistant types ───────── */
-
-export interface AIAssistantRequest {
-  query: string;
-  currentPage?: string;
-  selectedStationId?: string;
-  userCoordinates?: { lat: number; lng: number };
-}
-
-export interface AIAssistantResponse {
-  answer: string;
-  suggestedPath?: string;
-  data?: Record<string, unknown>;
-}

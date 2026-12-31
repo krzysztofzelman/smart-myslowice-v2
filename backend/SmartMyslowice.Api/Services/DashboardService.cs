@@ -3,7 +3,7 @@ using System.Text;
 
 namespace SmartMyslowice.Api.Services;
 
-// Only the Dashboard launch profile starts the local JavaScript servers.
+// Only the Dashboard launch profile starts the local Vite dev server.
 internal sealed class DashboardService(
     IWebHostEnvironment environment,
     IHostApplicationLifetime lifetime,
@@ -46,7 +46,7 @@ internal sealed class DashboardService(
                 return;
 
             logger.LogError("Dashboard process exited with code {ExitCode}", dashboard.ExitCode);
-            ready.TrySetException(new InvalidOperationException("Dashboard failed to start. Check Node.js and ports 3001 and 5173."));
+            ready.TrySetException(new InvalidOperationException("Dashboard failed to start. Check Node.js and port 5173."));
             lifetime.StopApplication();
         };
 

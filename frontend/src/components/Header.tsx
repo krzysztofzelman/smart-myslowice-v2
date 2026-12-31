@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cloud, Languages, Moon, Sparkles, Sun, Sunrise, SunMoon, type LucideIcon } from 'lucide-react';
+import { Cloud, Languages, Moon, Sun, Sunrise, SunMoon, type LucideIcon } from 'lucide-react';
 import BrandMark from './BrandMark';
-import { useAssistantContext } from '../AssistantContext';
 import WeatherIcon from './WeatherIcon';
 import { DesktopNav } from './Nav';
 import { useThemeContext } from '../ThemeContext';
@@ -25,7 +24,6 @@ export default function Header() {
   const { data: weather, loading: weatherLoading } = useWeather();
   const { mode, cycleTheme } = useThemeContext();
   const { t, lang, toggleLang } = useLanguage();
-  const assistant = useAssistantContext();
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -113,17 +111,6 @@ export default function Header() {
           >
             <ThemeIcon size={17} strokeWidth={2} aria-hidden="true" />
             <span className={styles.themeLabel}>{modeLabel}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.themeBtn} ${assistant?.open ? styles.assistantActive : ''}`}
-            onClick={() => assistant?.toggle()}
-            title={assistant?.open ? t.aiAssistant.close : t.aiAssistant.title}
-            aria-label={assistant?.open ? t.aiAssistant.close : t.aiAssistant.open}
-            aria-pressed={assistant?.open ?? false}
-          >
-            <Sparkles size={17} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       </div>
