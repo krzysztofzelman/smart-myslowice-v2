@@ -1,0 +1,344 @@
+name: Deploy
+
+# Wdrazanie wylacznie reczne (workflow_dispatch). Brak wyzwalacza push —
+# workflow nie uruchamia zadnych automatycznych wdrozen po pushu.
+on:
+  workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: "Tylko sprawdzenie polaczenia SSH i srodowiska VPS (bez wdrozenia). Domyslnie true."
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Blokuje rownoczesne wdrozenia na poziomie GitHub Actions; druga warstwa
+# blokady (flock) dziala po stronie VPS w deploy/deploy-release.sh.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  HUSKY: "0"
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build:
+    name: Build and verify (backend + frontend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - name: Ensure workflow runs from main
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Deployment is allowed only from refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Compute release identifier
+        id: release
+        run: |
+          set -euo pipefail
+          release_id="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA:0:7}-run${GITHUB_RUN_NUMBER}"
+          if ! [[ "$release_id" =~ ^[0-9]{8}-[0-9]{6}-[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::Invalid release identifier: $release_id"
+            exit 1
+          fi
+          echo "id=$release_id" >> "$GITHUB_OUTPUT"
+          echo "Release identifier: $release_id"
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore NuGet packages
+        run: dotnet restore SmartMyslowice.slnx
+
+      - name: Build backend (Release)
+        run: dotnet build SmartMyslowice.slnx -c Release --no-restore
+
+      - name: Test backend (xUnit)
+        run: dotnet test SmartMyslowice.slnx -c Release --no-build --results-directory backend/TestResults --logger "trx;LogFileName=test-results.trx"
+
+      - name: Restore backend for linux-x64 publish
+        run: dotnet restore backend/SmartMyslowice.Api/SmartMyslowice.Api.csproj -r linux-x64
+
+      - name: Publish backend (linux-x64, framework-dependent)
+        run: |
+          set -euo pipefail
+          dotnet publish backend/SmartMyslowice.Api/SmartMyslowice.Api.csproj \
+            -c Release -r linux-x64 --self-contained false --no-restore \
+            -o artifacts/backend
+          test -f artifacts/backend/SmartMyslowice.Api.dll
+          test -f artifacts/backend/SmartMyslowice.Api.runtimeconfig.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit
+
+      - name: TypeScript check
+        working-directory: frontend
+        run: ./node_modules/.bin/tsc --noEmit
+
+      - name: ESLint
+        working-directory: frontend
+        run: ./node_modules/.bin/eslint .
+
+      - name: Test frontend (Vitest)
+        working-directory: frontend
+        run: npm test -- --run
+
+      - name: Build frontend (Vite)
+        working-directory: frontend
+        run: npm run build
+
+      - name: Package deployment artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/bundle
+          tar --create --gzip --file artifacts/bundle/backend.tar.gz --directory artifacts/backend .
+          tar --create --gzip --file artifacts/bundle/frontend.tar.gz --directory frontend/dist .
+          (cd artifacts/bundle && sha256sum backend.tar.gz frontend.tar.gz > checksums.txt)
+          cat artifacts/bundle/checksums.txt
+
+      - name: Upload deployment bundle
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: deploy-bundle
+          path: artifacts/bundle/
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to Production (VPS)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: Production
+    env:
+      RELEASE_ID: ${{ needs.build.outputs.release_id }}
+    steps:
+      - name: Ensure workflow runs from main
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Deployment is allowed only from refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download deployment bundle
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: deploy-bundle
+          path: bundle
+
+      - name: Validate secrets and deployment inputs
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for v in DEPLOY_HOST DEPLOY_USER DEPLOY_PORT DEPLOY_SSH_KEY SSH_KNOWN_HOSTS RELEASE_ID; do
+            if [ -z "${!v:-}" ]; then
+              echo "::error::Missing required configuration: ${v}"
+              exit 1
+            fi
+          done
+          if [ "$DEPLOY_USER" != "deploy-smart" ]; then
+            echo "::error::DEPLOY_USER must be deploy-smart."
+            exit 1
+          fi
+          if ! [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9._:-]+$ ]]; then
+            echo "::error::DEPLOY_HOST contains unsupported characters."
+            exit 1
+          fi
+          if ! [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]] || [ "$DEPLOY_PORT" -lt 1 ] || [ "$DEPLOY_PORT" -gt 65535 ]; then
+            echo "::error::DEPLOY_PORT must be a valid port number."
+            exit 1
+          fi
+          if ! [[ "$RELEASE_ID" =~ ^[0-9]{8}-[0-9]{6}-[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::Invalid RELEASE_ID: $RELEASE_ID"
+            exit 1
+          fi
+          if ! printf '%s\n' "$DEPLOY_SSH_KEY" | grep -q 'BEGIN .*PRIVATE KEY'; then
+            echo "::error::DEPLOY_SSH_KEY does not look like a private key."
+            exit 1
+          fi
+          if ! printf '%s\n' "$SSH_KNOWN_HOSTS" | grep -q '[^[:space:]]'; then
+            echo "::error::SSH_KNOWN_HOSTS is empty."
+            exit 1
+          fi
+
+      - name: Configure SSH (pinned host key, dedicated deploy key)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/smart_myslowice_deploy"
+          chmod 600 "$HOME/.ssh/smart_myslowice_deploy"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          {
+            echo "Host smart-myslowice-vps"
+            echo "  HostName ${DEPLOY_HOST}"
+            echo "  User ${DEPLOY_USER}"
+            echo "  Port ${DEPLOY_PORT}"
+            echo "  IdentityFile ${HOME}/.ssh/smart_myslowice_deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  UserKnownHostsFile ${HOME}/.ssh/known_hosts"
+            echo "  HostKeyAlgorithms ssh-ed25519"
+            echo "  PreferredAuthentications publickey"
+            echo "  PasswordAuthentication no"
+            echo "  KbdInteractiveAuthentication no"
+            echo "  BatchMode yes"
+            echo "  ConnectTimeout 15"
+            echo "  ServerAliveInterval 15"
+            echo "  ServerAliveCountMax 4"
+          } > "$HOME/.ssh/config"
+          chmod 600 "$HOME/.ssh/config"
+          ssh -G smart-myslowice-vps >/dev/null
+
+      - name: Upload deploy script to VPS (integrity-checked)
+        run: |
+          set -euo pipefail
+          local_sha="$(sha256sum deploy/deploy-release.sh | awk '{ print $1 }')"
+          scp -q deploy/deploy-release.sh smart-myslowice-vps:/home/deploy-smart/smart-myslowice-deploy-release.sh
+          remote_sha="$(ssh smart-myslowice-vps 'sha256sum /home/deploy-smart/smart-myslowice-deploy-release.sh' | awk '{ print $1 }')"
+          if [ "$local_sha" != "$remote_sha" ]; then
+            echo "::error::Deploy script SHA-256 mismatch after upload."
+            exit 1
+          fi
+          echo "Deploy script uploaded (sha256 ${local_sha})."
+
+      - name: Preflight on VPS (SSH connectivity and environment check)
+        run: |
+          set -euo pipefail
+          ssh smart-myslowice-vps "bash /home/deploy-smart/smart-myslowice-deploy-release.sh preflight"
+
+      - name: Upload deployment archives to VPS
+        if: ${{ !inputs.preflight_only }}
+        run: |
+          set -euo pipefail
+          scp -q bundle/backend.tar.gz "smart-myslowice-vps:/opt/smart-myslowice/incoming/backend-${RELEASE_ID}.tar.gz"
+          scp -q bundle/frontend.tar.gz "smart-myslowice-vps:/var/www/smart-myslowice-releases/incoming/frontend-${RELEASE_ID}.tar.gz"
+
+      - name: Verify uploaded artifact checksums
+        if: ${{ !inputs.preflight_only }}
+        run: |
+          set -euo pipefail
+          expected_be="$(awk '$2 == "backend.tar.gz" { print $1 }' bundle/checksums.txt)"
+          expected_fe="$(awk '$2 == "frontend.tar.gz" { print $1 }' bundle/checksums.txt)"
+          if ! [[ "$expected_be" =~ ^[0-9a-f]{64}$ && "$expected_fe" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid checksums.txt in deployment bundle."
+            exit 1
+          fi
+          remote_be="$(ssh smart-myslowice-vps "sha256sum /opt/smart-myslowice/incoming/backend-${RELEASE_ID}.tar.gz" | awk '{ print $1 }')"
+          remote_fe="$(ssh smart-myslowice-vps "sha256sum /var/www/smart-myslowice-releases/incoming/frontend-${RELEASE_ID}.tar.gz" | awk '{ print $1 }')"
+          if [ "$remote_be" != "$expected_be" ]; then
+            echo "::error::Backend archive SHA-256 mismatch after upload."
+            exit 1
+          fi
+          if [ "$remote_fe" != "$expected_fe" ]; then
+            echo "::error::Frontend archive SHA-256 mismatch after upload."
+            exit 1
+          fi
+          echo "Uploaded archives verified (SHA-256)."
+
+      - name: Deploy release on VPS (automatic rollback on failure)
+        id: remote_deploy
+        if: ${{ !inputs.preflight_only }}
+        run: |
+          set -uo pipefail
+          be_sha="$(awk '$2 == "backend.tar.gz" { print $1 }' bundle/checksums.txt)"
+          fe_sha="$(awk '$2 == "frontend.tar.gz" { print $1 }' bundle/checksums.txt)"
+          if ! [[ "$be_sha" =~ ^[0-9a-f]{64}$ && "$fe_sha" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "rc=1" >> "$GITHUB_OUTPUT"
+            echo "::error::Invalid checksums.txt in deployment bundle."
+            exit 0
+          fi
+          set +e
+          ssh smart-myslowice-vps "bash /home/deploy-smart/smart-myslowice-deploy-release.sh deploy '${RELEASE_ID}' '${be_sha}' '${fe_sha}'"
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Report rollback failure as critical error
+        if: ${{ always() && !inputs.preflight_only && steps.remote_deploy.outputs.rc == '3' }}
+        run: |
+          echo "::error title=CRITICAL - ROLLBACK FAILED / UNKNOWN PRODUCTION STATE::Release ${RELEASE_ID} failed deployment or switching and automatic rollback to the previous release did NOT complete (or production state could not be confirmed). Production state is unknown; manual intervention on the VPS is required."
+          exit 1
+
+      - name: Report SSH connection failure as critical error
+        if: ${{ always() && !inputs.preflight_only && steps.remote_deploy.outputs.rc == '255' }}
+        run: |
+          echo "::error title=CRITICAL - SSH CONNECTION FAILED::SSH connection to the VPS failed during deployment of ${RELEASE_ID}. Remote state is unknown; verify releases/current symlinks and smart-myslowice.service on the VPS."
+          exit 1
+
+      - name: Report failed deployment
+        if: ${{ always() && !inputs.preflight_only && steps.remote_deploy.outputs.rc != '0' && steps.remote_deploy.outputs.rc != '3' && steps.remote_deploy.outputs.rc != '255' }}
+        run: |
+          rc='${{ steps.remote_deploy.outputs.rc }}'
+          if [ "$rc" = "2" ]; then
+            echo "::error title=Deployment failed (rollback OK)::Release ${RELEASE_ID} failed verification after switching and was automatically rolled back to the previous release. See the deploy log above."
+          else
+            echo "::error title=Deployment failed::Release ${RELEASE_ID} was not deployed (script exit code ${rc:-unknown}). Production was left unchanged or rolled back; see the deploy log above."
+          fi
+          exit 1
+
+      - name: Verify active release on VPS
+        if: ${{ !inputs.preflight_only && steps.remote_deploy.outputs.rc == '0' }}
+        run: |
+          set -euo pipefail
+          be_id="$(ssh smart-myslowice-vps 'readlink /opt/smart-myslowice/releases/current')"
+          fe_id="$(ssh smart-myslowice-vps 'readlink /var/www/smart-myslowice-releases/releases/current')"
+          if [ "$be_id" != "$RELEASE_ID" ] || [ "$fe_id" != "$RELEASE_ID" ]; then
+            echo "::error title=CRITICAL - UNKNOWN PRODUCTION STATE::Active release mismatch after deployment: backend=${be_id}, frontend=${fe_id}, expected=${RELEASE_ID}. Manual intervention on the VPS is required."
+            exit 1
+          fi
+          echo "Active release on VPS: ${RELEASE_ID}"
+
+      - name: Preflight-only summary
+        if: ${{ inputs.preflight_only }}
+        run: |
+          {
+            echo "### Preflight-only run"
+            echo ""
+            echo "SSH connectivity and VPS environment check completed. No archives were uploaded and no deployment was performed."
+          } >> "$GITHUB_STEP_SUMMARY"
